@@ -546,9 +546,21 @@ body.night .bubble-modal {
    § 双子星图
    ============================================================ */
 /* 无独立背景色 — 融入页面旧纸底色 */
-.starmap-section { margin: 0 0 56px; position: relative; }
-.starmap-inner   { padding: 32px 0 44px; position: relative; z-index: 1; }
-
+/* 与 about-section 同理：用负 margin 逃出 .main 的 72px 内边距，撑满右侧真实宽度 */
+.starmap-section {
+  margin: 0 -72px 56px;
+  width: calc(100vw - var(--sidebar-w));
+  position: relative;
+}
+.starmap-inner {
+  padding: 32px 0 44px;
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center;
+}
+.starmap-header { text-align: center; margin-bottom: 16px; width: 100%; }
+.starmap-svg-wrap {
+  width: min(100%, 900px); height: 80vh; min-height: 420px; max-height: 700px;
+}
 /* 星空底纹 */
 .starmap-bg {
   position: absolute; inset: 0;
@@ -565,7 +577,6 @@ body.night .bubble-modal {
 .sm-bg-star {
   position: absolute; border-radius: 50%; background: #C9A84C;
 }
-.starmap-header  { text-align: center; margin-bottom: 16px; }
 .starmap-title-en {
   font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(1rem, 2vw, 1.5rem);
@@ -576,9 +587,6 @@ body.night .bubble-modal {
   font-size: clamp(0.82rem, 1.1vw, 0.96rem);
   font-style: italic; color: #5C3D2E;
   letter-spacing: 0.04em; opacity: 0.84;
-}
-.starmap-svg-wrap {
-  width: 100%; height: 80vh; min-height: 420px; max-height: 700px;
 }
 .starmap-svg-wrap svg { display: block; width: 100%; height: 100%; }
 
@@ -811,7 +819,9 @@ body.night .bubble-modal {
 }
 
 @media (max-width: 767px) {
-  .starmap-svg-wrap { height: 58vw; min-height: 260px; }
+  /* 手机无侧边栏，starmap 恢复正常流 */
+  .starmap-section  { margin: 0 0 40px; width: 100%; }
+  .starmap-svg-wrap { width: 100%; height: 58vw; min-height: 260px; }
   .fc-viewport      { height: 180px; }
   .fc-frame         { flex: 0 0 160px; margin-right: 12px; }
 }
@@ -1190,38 +1200,332 @@ body.night .bubble-modal {
 /* ============================================================
    § 三：彩蛋
    ============================================================ */
-.egg-section { }
+/* ── 彩蛋：卷轴藏宝图 ────────────────────────────── */
 
-.egg-intro {
-  font-size: 14px;
-  color: var(--text-mute);
-  font-style: italic;
-  margin-bottom: 28px;
-  line-height: 1.9;
+/* 居中容器 */
+.scroll-outer {
+  display: flex;
+  justify-content: center;
+  padding: 48px 0 60px;
 }
 
-.egg-card {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 24px;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: var(--bg-card);
+/* 卷轴整体 */
+.scroll-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 360px;
   cursor: pointer;
-  transition: all 0.35s;
-  margin-bottom: 12px;
+  user-select: none;
+  transition: width 0.75s ease-out;
+}
+.scroll-wrap.is-open {
+  width: min(100%, 760px);
+  cursor: default;
+}
+.scroll-wrap:not(.is-open):hover .scroll-collapsed-title {
+  opacity: 0.75;
 }
 
-.egg-card:hover {
-  border-color: var(--accent);
+/* 轴头（上/下圆柱） */
+.scroll-axis {
+  display: flex;
+  align-items: center;
+  height: 22px;
+  flex-shrink: 0;
+  z-index: 3;
+  position: relative;
+}
+.axis-rod {
+  flex: 1;
+  height: 15px;
+  background: linear-gradient(
+    180deg,
+    #b07040 0%, #8b4520 30%, #6b3010 50%, #8b4520 70%, #b07040 100%
+  );
+  border-radius: 2px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,210,160,0.15);
+}
+.axis-cap {
+  flex-shrink: 0;
+  width: 18px;
+  height: 22px;
+  background: linear-gradient(
+    180deg,
+    #c08050 0%, #9a5028 35%, #7a3810 50%, #9a5028 65%, #c08050 100%
+  );
+  border-radius: 6px;
+  box-shadow: 0 2px 7px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,210,160,0.1);
 }
 
-.egg-card-icon { font-size: 22px; }
+/* 纸张本体 */
+.scroll-paper {
+  position: relative;
+  height: 18px;          /* 收起：仅一条缝 */
+  overflow: hidden;
+  background: #c8a878;
+  transition: height 0.8s ease-out;
+  z-index: 1;
+}
+.scroll-wrap.is-open .scroll-paper {
+  height: 500px;
+}
+@media (max-width: 640px) {
+  .scroll-wrap.is-open .scroll-paper { height: 560px; }
+}
 
-.egg-card-text { font-size: 14px; letter-spacing: 1px; }
+/* 收起状态蒙层（绳子 + 标题，覆盖整个卷轴含轴头） */
+.scroll-collapsed-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  transition: opacity 0.18s ease;
+  pointer-events: none; /* 让点击穿透到 scroll-wrap */
+}
+.scroll-wrap.is-open .scroll-collapsed-overlay {
+  opacity: 0;
+  pointer-events: none;
+}
 
-.egg-card-hint { font-size: 11px; color: var(--text-mute); margin-top: 2px; }
+/* 绳子（竖向条带） */
+.rope-band {
+  position: absolute;
+  top: 0; bottom: 0;
+  left: 50%;
+  width: 13px;
+  transform: translateX(-50%);
+  background: repeating-linear-gradient(
+    0deg,
+    #8b5528 0px, #8b5528 3px,
+    #6b3818 3px, #6b3818 6px
+  );
+  border-radius: 3px;
+  box-shadow: inset 1px 0 3px rgba(0,0,0,0.18), inset -1px 0 3px rgba(0,0,0,0.18);
+}
+/* 绳结 */
+.rope-knot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  background: radial-gradient(circle at 38% 32%, #c08040, #7a3818);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 1px 5px rgba(0,0,0,0.32);
+  z-index: 1;
+}
+/* 收起标题 */
+.scroll-collapsed-title {
+  position: relative;
+  z-index: 2;
+  font-family: 'LXGW WenKai', 'Noto Serif SC', 'STSong', '宋体', serif;
+  font-size: 15px;
+  color: #5c3218;
+  letter-spacing: 0.32em;
+  text-shadow: 0 1px 2px rgba(255,255,255,0.25);
+  transition: opacity 0.2s;
+}
+
+/* 展开状态内容 */
+.scroll-open-face {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease 0.46s;
+  z-index: 2;
+  overflow: hidden;
+}
+.scroll-wrap.is-open .scroll-open-face {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 背景 SVG */
+.tmap-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 内容层 */
+.tmap-content {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* 卷起按钮 */
+.scroll-close-btn {
+  position: absolute;
+  top: 10px; right: 12px;
+  background: rgba(100,48,14,0.1);
+  border: 1px solid rgba(100,48,14,0.26);
+  border-radius: 4px;
+  padding: 4px 13px;
+  font-family: 'LXGW WenKai', 'Noto Serif SC', serif;
+  font-size: 11px;
+  color: rgba(80,36,8,0.65);
+  cursor: pointer;
+  letter-spacing: 0.12em;
+  z-index: 20;
+  transition: background 0.2s, color 0.2s;
+  user-select: none;
+}
+.scroll-close-btn:hover {
+  background: rgba(100,48,14,0.2);
+  color: rgba(80,36,8,0.9);
+}
+
+/* ── 宝藏标记 ── */
+.tmap-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.2s ease;
+}
+.tmap-marker:hover {
+  transform: translate(-50%, calc(-50% - 3px));
+}
+
+/* SVG 图钉 */
+.tmap-pin {
+  display: block;
+  width: 28px;
+  height: 42px;
+  filter: drop-shadow(1px 3px 5px rgba(0,0,0,0.30));
+  transition: filter 0.2s ease;
+  flex-shrink: 0;
+}
+.tmap-marker:hover .tmap-pin {
+  filter: drop-shadow(2px 5px 8px rgba(0,0,0,0.40));
+}
+
+/* 标注小纸片 */
+.marker-note {
+  margin-top: -1px;
+  background: #f0e0c0;
+  padding: 5px 9px 5px 8px;
+  font-family: 'LXGW WenKai', 'Noto Serif SC', serif;
+  font-size: 11.5px;
+  color: #5c3010;
+  text-align: center;
+  line-height: 1.5;
+  box-shadow: 2px 2px 5px rgba(0,0,0,0.16), -1px -1px 0 rgba(200,160,100,0.15) inset;
+  white-space: nowrap;
+  pointer-events: none;
+  border-radius: 1px;
+  transform-origin: center top;
+}
+
+/* ── Tooltip：牛皮纸便条 ── */
+.tmap-tooltip {
+  position: absolute;
+  display: none;
+  min-width: 150px;
+  max-width: 220px;
+  background: #d4b483;
+  background-image:
+    radial-gradient(ellipse at 32% 22%, rgba(255,240,200,0.38) 0%, transparent 68%);
+  border: none;
+  border-radius: 2px 3px 3px 2px;
+  padding: 14px 16px 12px;
+  font-family: 'LXGW WenKai', 'Noto Serif SC', serif;
+  font-size: 13px;
+  color: #3c1f05;
+  line-height: 1.72;
+  box-shadow:
+    2px 5px 18px rgba(40,18,0,0.30),
+    0 1px 0 rgba(210,170,90,0.32) inset,
+    -1px 0 0 rgba(170,130,60,0.18) inset;
+  z-index: 30;
+  pointer-events: none;
+}
+.tmap-tooltip.is-vis {
+  display: block;
+  animation: tmap-jitter 0.34s ease-out forwards;
+}
+@keyframes tmap-jitter {
+  0%   { transform: rotate(-2deg)   scale(0.86); opacity: 0; }
+  45%  { transform: rotate(2deg)    scale(1.02); opacity: 1; }
+  75%  { transform: rotate(-0.5deg) scale(1); }
+  100% { transform: rotate(0.8deg)  scale(1);   opacity: 1; }
+}
+.tt-hint {
+  font-size: 13px;
+  color: #3c1f05;
+}
+.tt-detail {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(100,60,20,0.32);
+  font-size: 11.5px;
+  color: rgba(60,31,5,0.72);
+  font-style: italic;
+}
+
+/* 底部文字 */
+.tmap-footer {
+  position: absolute;
+  bottom: 16px;
+  left: 0; right: 0;
+  text-align: center;
+  font-family: 'LXGW WenKai', 'Noto Serif SC', serif;
+  font-size: 13px;
+  color: #8b6040;
+  letter-spacing: 0.12em;
+  pointer-events: none;
+}
+
+/* 蜡封印章 */
+.tmap-stamp {
+  position: absolute;
+  right: 22px;
+  bottom: 14px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 38% 30%,
+      rgba(220,85,85,0.96) 0%,
+      rgba(160,40,40,0.92) 52%,
+      rgba(105,18,18,0.88) 100%);
+  box-shadow:
+    0 2px 10px rgba(80,0,0,0.42),
+    inset 0 1px 4px rgba(255,185,185,0.22),
+    inset 0 -3px 8px rgba(60,0,0,0.28);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  transform: rotate(-8deg);
+  font-family: 'LXGW WenKai', Georgia, serif;
+  font-size: 9px;
+  color: rgba(255,220,210,0.92);
+  letter-spacing: 0.05em;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+  z-index: 5;
+  user-select: none;
+}
+.tmap-stamp svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
 
 /* ============================================================
    § 三：图书馆足迹
@@ -1362,6 +1666,124 @@ body.night .bubble-modal {
   height: 8px;
   border-radius: 1px;
   flex-shrink: 0;
+}
+
+/* ── 🪑 座位偏好与空间迁移卡 ──────────────────────────── */
+#js-lib-seat-card { margin: 18px 0 14px; }
+.lib-seat-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 6px; padding: 18px 22px 20px;
+  box-shadow: 0 2px 12px rgba(43,26,14,0.07);
+}
+.lib-seat-card-inner { transition: opacity 0.25s ease; }
+.lib-seat-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.lib-seat-title {
+  font-family: Georgia,serif; font-size: 0.8rem;
+  color: var(--accent); font-weight: bold; letter-spacing: 0.03em;
+}
+.lib-seat-month-badge {
+  font-family: Georgia,serif; font-size: 0.6rem;
+  color: #fff; background: #C9A84C;
+  border-radius: 10px; padding: 2px 11px; letter-spacing: 0.06em;
+}
+.lib-seat-body {
+  display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap;
+}
+.lib-seat-list-col { flex: 1 1 240px; min-width: 0; }
+.lib-floor-col    { flex: 1 1 200px; min-width: 0; }
+.lib-seat-col-label {
+  font-family: Georgia,serif; font-size: 0.58rem;
+  color: var(--text-mute); letter-spacing: 0.1em;
+  text-transform: uppercase; margin-bottom: 8px;
+}
+/* 座位行 */
+.lib-seat-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 0; border-bottom: 1px solid rgba(197,180,154,0.32);
+}
+.lib-seat-row:last-child { border-bottom: none; }
+.lib-seat-row.seat-top {
+  background: rgba(201,168,76,0.09); border-radius: 4px;
+  padding: 6px 8px; margin: 0 -8px 4px; border-bottom: none;
+}
+.lib-seat-rank {
+  flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%;
+  background: rgba(139,111,71,0.14); color: #8B6F47;
+  font-family: Georgia,serif; font-size: 0.58rem; font-weight: bold;
+  display: flex; align-items: center; justify-content: center;
+}
+.lib-seat-row.seat-top .lib-seat-rank { background: #C9A84C; color: #fff; }
+.lib-seat-id {
+  font-family: 'Courier New',monospace; font-size: 0.63rem;
+  color: var(--text); letter-spacing: 0.04em; flex-shrink: 0;
+}
+.lib-seat-label-tag {
+  flex: 1; font-family: Georgia,serif; font-size: 0.58rem;
+  color: var(--text-mute); font-style: italic;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.lib-seat-meta { flex-shrink: 0; text-align: right; }
+.lib-seat-time {
+  font-family: Georgia,serif; font-size: 0.63rem;
+  color: var(--text); display: block; line-height: 1.3;
+}
+.lib-seat-visits {
+  font-family: Georgia,serif; font-size: 0.54rem;
+  color: var(--text-mute); display: block;
+}
+/* 楼层迁移 */
+.lib-floor-bar-wrap { margin: 6px 0 10px; }
+.lib-floor-bar-track {
+  height: 11px; border-radius: 6px;
+  display: flex; overflow: hidden; background: #EBE1CD;
+  box-shadow: inset 0 1px 3px rgba(43,26,14,0.1);
+}
+.lib-floor-seg {
+  height: 100%; transition: width 0.55s cubic-bezier(0.4,0,0.2,1);
+}
+.lib-floor-seg-4 { background: #A8B9A2; }
+.lib-floor-seg-6 { background: #C9A84C; }
+.lib-floor-labels {
+  display: flex; justify-content: space-between; margin-top: 6px;
+}
+.lib-floor-lbl {
+  font-family: Georgia,serif; font-size: 0.57rem;
+  display: flex; align-items: center; gap: 4px;
+}
+.lib-floor-dot {
+  width: 7px; height: 7px; border-radius: 2px; flex-shrink: 0;
+}
+.lib-floor-pct  { font-weight: bold; color: var(--text); }
+.lib-floor-name { color: var(--text-mute); }
+/* 区域细分 mini-bars */
+.lib-zone-rows { margin-top: 12px; }
+.lib-zone-row {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 5px;
+}
+.lib-zone-name {
+  font-family: Georgia,serif; font-size: 0.56rem;
+  color: var(--text-mute); width: 58px; flex-shrink: 0;
+}
+.lib-zone-bar-bg {
+  flex: 1; height: 5px; background: rgba(197,180,154,0.3);
+  border-radius: 3px; overflow: hidden;
+}
+.lib-zone-bar-fill {
+  display: block; height: 100%; border-radius: 3px; background: #C9A84C;
+  transition: width 0.45s ease;
+}
+.lib-zone-pct {
+  font-family: Georgia,serif; font-size: 0.54rem;
+  color: var(--text-mute); width: 24px; text-align: right; flex-shrink: 0;
+}
+/* insight 引用 */
+.lib-seat-insight {
+  margin-top: 14px; font-size: 0.63rem; color: var(--text-mute);
+  font-style: italic; font-family: Georgia,serif;
+  line-height: 1.75; border-left: 2px solid #C9A84C; padding-left: 10px;
 }
 
 /* ── 品牌标签（tooltip 共用） ─────────────────────────── */
@@ -1960,6 +2382,177 @@ body.caff-body-jitter {
 #rain-close-btn:hover {
   background: rgba(255,250,240,0.95);
 }
+
+/* ============================================================
+   彩蛋：书签 + 时间问候条
+   ============================================================ */
+
+/* ── 🍃 树叶滚动进度书签 ──────────────────────────────────── */
+#egg-bookmark {
+  position: fixed;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 100;
+  width: 28px;
+  height: 160px;
+  /* 细长叶形：两端尖，中间略宽 */
+  clip-path: ellipse(50% 50% at 50% 50%);
+  clip-path: polygon(
+    50% 0%,
+    80% 8%,
+    100% 28%,
+    100% 72%,
+    80% 92%,
+    50% 100%,
+    20% 92%,
+    0%  72%,
+    0%  28%,
+    20% 8%
+  );
+  background: #c8d5b9;        /* 序章默认色 */
+  transition:
+    background 0.6s ease,
+    transform 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  box-shadow: -1px 3px 10px rgba(0,0,0,0.18);
+}
+/* 叶脉中线 */
+#egg-bookmark::after {
+  content: '';
+  position: absolute;
+  top: 8%;
+  bottom: 8%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1px;
+  background: rgba(0,0,0,0.18);
+  border-radius: 1px;
+}
+/* 悬停：左移 + 轻微旋转，模拟被风吹动 */
+#egg-bookmark:hover {
+  transform: translateY(-50%) translateX(-5px) rotate(-3deg);
+}
+/* 章节切换抖动动画 */
+@keyframes leaf-shake {
+  0%   { transform: translateY(-50%) rotate(-3deg); }
+  40%  { transform: translateY(-50%) rotate(3deg);  }
+  70%  { transform: translateY(-50%) rotate(-1.2deg); }
+  100% { transform: translateY(-50%) rotate(0deg);  }
+}
+#egg-bookmark.shaking {
+  animation: leaf-shake 0.4s ease-out forwards;
+}
+#egg-bookmark-text {
+  writing-mode: vertical-rl;
+  font-family: 'LXGW WenKai', 'Noto Serif SC', 'STSong', '宋体', serif;
+  font-size: 10px;
+  color: rgba(255,255,255,0.85);
+  text-align: center;
+  letter-spacing: 0.15em;
+  line-height: 1.5;
+  transition: opacity 0.25s ease;
+  user-select: none;
+  position: relative; /* 在 ::after 叶脉上层 */
+  z-index: 1;
+}
+@media (max-width: 767px) {
+  #egg-bookmark { display: none; }
+}
+
+/* ── 🕐 时间感应问候条 ───────────────────────────────────── */
+#greeting-bar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 40px;
+  background: rgba(180,140,90,0.12);
+  border-bottom: 1px solid rgba(180,140,90,0.2);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-100%);
+  opacity: 0;
+  transition: transform 0.6s ease-out, opacity 0.6s ease-out;
+  pointer-events: none;
+}
+#greeting-bar.gb-visible {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+#greeting-bar.gb-hiding {
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
+#greeting-text {
+  font-family: 'LXGW WenKai', 'Noto Serif SC', 'STSong', '宋体', serif;
+  font-size: 13px;
+  color: #8b6914;
+  line-height: 40px;
+  flex: 1;
+  text-align: center;
+  padding: 0 44px;
+  user-select: none;
+}
+#greeting-close {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: rgba(139,105,20,0.5);
+  font-size: 17px;
+  line-height: 1;
+  padding: 4px 8px;
+  transition: color 0.2s, transform 0.2s;
+}
+#greeting-close:hover {
+  color: rgba(139,105,20,0.88);
+  transform: translateY(-50%) scale(1.15);
+}
+
+/* ── 🍂 点击飘落树叶 @keyframes ────────────────────────────── */
+/* 4 种 S 曲线变体，translateX 产生左右摇摆感
+   --fall / --rot 由 JS 以 inline style 注入 */
+@keyframes leaf-fall-0 {
+  0%   { transform: translate(0,    0)                      rotate(0deg);                   opacity:1; }
+  25%  { transform: translate(-30px,calc(var(--fall)*.25))  rotate(calc(var(--rot)*.25)); }
+  50%  { transform: translate(20px, calc(var(--fall)*.5))   rotate(calc(var(--rot)*.5)); }
+  75%  { transform: translate(-25px,calc(var(--fall)*.75))  rotate(calc(var(--rot)*.75)); }
+  88%  { opacity:1; }
+  100% { transform: translate(15px, var(--fall))            rotate(var(--rot));             opacity:0; }
+}
+@keyframes leaf-fall-1 {
+  0%   { transform: translate(0,    0)                      rotate(0deg);                   opacity:1; }
+  25%  { transform: translate(28px, calc(var(--fall)*.25))  rotate(calc(var(--rot)*.25)); }
+  50%  { transform: translate(-22px,calc(var(--fall)*.5))   rotate(calc(var(--rot)*.5)); }
+  75%  { transform: translate(30px, calc(var(--fall)*.75))  rotate(calc(var(--rot)*.75)); }
+  88%  { opacity:1; }
+  100% { transform: translate(-12px,var(--fall))            rotate(var(--rot));             opacity:0; }
+}
+@keyframes leaf-fall-2 {
+  0%   { transform: translate(0,    0)                      rotate(0deg);                   opacity:1; }
+  20%  { transform: translate(-38px,calc(var(--fall)*.2))   rotate(calc(var(--rot)*.2)); }
+  45%  { transform: translate(15px, calc(var(--fall)*.45))  rotate(calc(var(--rot)*.45)); }
+  70%  { transform: translate(-22px,calc(var(--fall)*.7))   rotate(calc(var(--rot)*.7)); }
+  88%  { opacity:1; }
+  100% { transform: translate(28px, var(--fall))            rotate(var(--rot));             opacity:0; }
+}
+@keyframes leaf-fall-3 {
+  0%   { transform: translate(0,    0)                      rotate(0deg);                   opacity:1; }
+  30%  { transform: translate(22px, calc(var(--fall)*.3))   rotate(calc(var(--rot)*.3)); }
+  55%  { transform: translate(-32px,calc(var(--fall)*.55))  rotate(calc(var(--rot)*.55)); }
+  80%  { transform: translate(18px, calc(var(--fall)*.8))   rotate(calc(var(--rot)*.8)); }
+  88%  { opacity:1; }
+  100% { transform: translate(-18px,var(--fall))            rotate(var(--rot));             opacity:0; }
+}
 </style>
 <!-- 霞鹜文楷（首选）+ 思源宋体（降级）：首屏标语 -->
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai&display=swap" rel="stylesheet">
@@ -2117,6 +2710,9 @@ body.caff-body-jitter {
     <div class="lib-skyline-title">天际线图 — 每日在馆时长</div>
     <div class="lib-skyline-container" id="js-lib-skyline"><!-- rendered by JS --></div>
 
+    <!-- 🪑 座位偏好与空间迁移（由 JS 动态渲染） -->
+    <div id="js-lib-seat-card"></div>
+
     <div class="lib-month-filter">
       <button class="lib-month-btn active" data-month="0">全部</button>
       <button class="lib-month-btn" data-month="3">3月</button>
@@ -2157,29 +2753,325 @@ body.caff-body-jitter {
 
   <div class="ornament">· · ·</div>
 
-  <!-- §五：彩蛋 ---------------------------------------------- -->
+  <!-- §五：彩蛋 — 卷轴藏宝图 -------------------------------- -->
   <section id="egg" style="margin-bottom: 40px;">
-    <div class="chap-label">Chapter V</div>
-    <h2 class="chap-heading">彩蛋</h2>
+    <div class="scroll-outer">
 
-    <p class="egg-intro">
-      这里藏着一些小惊喜。<br>
-      点击下面的卡片，看看会发生什么。
-    </p>
+      <!-- 卷轴主体 -->
+      <div class="scroll-wrap" id="egg-scroll-wrap"
+           role="button" tabindex="0" aria-expanded="false"
+           title="点击展开藏宝图">
 
-    <!-- 彩蛋 1：日夜切换 -->
-    <div class="egg-card" onclick="toggleNight()">
-      <span class="egg-card-icon" id="egg-icon">☽</span>
-      <div>
-        <div class="egg-card-text">切换台灯模式</div>
-        <div class="egg-card-hint">在旧纸白天与昏黄台灯之间，翻一页书的时间</div>
-      </div>
-    </div>
+        <!-- 上轴头 -->
+        <div class="scroll-axis">
+          <div class="axis-cap"></div>
+          <div class="axis-rod"></div>
+          <div class="axis-cap"></div>
+        </div>
 
-    <!-- TODO: 之后在这里加更多彩蛋 -->
-    <!-- TODO: 彩蛋 2 — 点书脊，弹出一条随机读书感想 -->
-    <!-- TODO: 彩蛋 3 — 翻页动画（CSS perspective 翻转） -->
-    <!-- TODO: 彩蛋 4 — 随机显示一句书中划线 -->
+        <!-- 纸张（高度过渡驱动展开/收起） -->
+        <div class="scroll-paper" id="egg-scroll-paper">
+
+          <!-- 展开面：牛皮纸地图 -->
+          <div class="scroll-open-face" id="egg-open-face">
+
+            <!-- ── 背景装饰 SVG ── -->
+            <svg class="tmap-bg" xmlns="http://www.w3.org/2000/svg"
+                 viewBox="0 0 760 500" preserveAspectRatio="xMidYMid slice"
+                 aria-hidden="true">
+              <defs>
+                <!-- 纸张噪点滤镜 -->
+                <filter id="tmap-noise" x="-2%" y="-2%" width="104%" height="104%">
+                  <feTurbulence type="fractalNoise" baseFrequency="0.64 0.61"
+                                numOctaves="4" seed="12" stitchTiles="stitch" result="nz"/>
+                  <feColorMatrix type="saturate" values="0" in="nz" result="gnz"/>
+                  <feBlend in="SourceGraphic" in2="gnz" mode="multiply"/>
+                </filter>
+                <!-- 四周暗角 -->
+                <radialGradient id="tmap-vig" cx="50%" cy="50%" r="72%">
+                  <stop offset="42%"  stop-color="transparent"/>
+                  <stop offset="100%" stop-color="rgba(60,30,0,0.42)"/>
+                </radialGradient>
+              </defs>
+
+              <!-- 底色 -->
+              <rect width="760" height="500" fill="#c4a882"/>
+              <!-- 纸张纹理 -->
+              <rect width="760" height="500" fill="rgba(72,38,8,0.065)" filter="url(#tmap-noise)"/>
+              <!-- 暗角 -->
+              <rect width="760" height="500" fill="url(#tmap-vig)"/>
+
+              <!-- 撕裂边缘 -->
+              <path d="
+                M 6,17  L 28,8   L 50,15  L 72,6   L 94,13  L 116,5  L 138,12
+                L 160,5  L 182,13 L 204,5  L 226,12 L 256,5  L 286,13 L 316,5
+                L 346,12 L 376,5  L 406,13 L 436,5  L 466,12 L 496,5  L 526,13
+                L 556,5  L 586,12 L 616,5  L 646,13 L 676,5  L 706,12 L 736,6
+                L 754,12
+                L 758,38  L 754,70  L 758,102 L 754,138 L 758,174
+                L 754,210 L 758,250 L 754,290 L 758,330 L 754,368
+                L 758,406 L 754,444 L 758,475 L 752,494
+                L 720,498 L 688,492 L 656,498 L 624,492 L 592,498
+                L 560,492 L 528,498 L 496,492 L 464,498 L 432,492
+                L 400,498 L 368,492 L 336,498 L 304,492 L 272,498
+                L 240,492 L 208,498 L 176,492 L 144,498 L 112,492
+                L 80,498  L 48,492  L 16,498 L 5,493
+                L 2,465  L 6,432  L 2,400  L 6,366  L 2,332
+                L 6,298  L 2,264  L 6,230  L 2,196  L 6,162
+                L 2,128  L 6,94   L 2,60   L 6,28   Z
+              " fill="none" stroke="rgba(80,45,10,0.26)"
+                stroke-width="1.4" stroke-linejoin="round"/>
+
+              <!-- 连绵山脉（左侧） -->
+              <polyline
+                points="0,455 20,395 38,412 56,348 75,368 94,302 112,326
+                        130,262 150,288 168,226 188,254 206,194 225,222
+                        243,166 260,198 276,152 290,182"
+                fill="none" stroke="rgba(80,45,10,0.17)"
+                stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+              <!-- 山脉淡填充 -->
+              <polygon
+                points="0,455 20,395 38,412 56,348 75,368 94,302 112,326
+                        130,262 150,288 168,226 188,254 206,194 225,222
+                        243,166 260,198 276,152 290,182 290,500 0,500"
+                fill="rgba(80,45,10,0.042)"/>
+
+              <!-- 海浪（右下角） -->
+              <g fill="none" stroke="rgba(80,45,10,0.13)" stroke-width="1.3"
+                 stroke-linecap="round">
+                <path d="M 455,368 Q 492,355 530,368 Q 568,381 606,368 Q 644,355 682,368 Q 714,378 754,368"/>
+                <path d="M 455,390 Q 492,377 530,390 Q 568,403 606,390 Q 644,377 682,390 Q 714,400 754,390"/>
+                <path d="M 455,412 Q 492,399 530,412 Q 568,425 606,412 Q 644,399 682,412 Q 714,422 754,412"/>
+                <path d="M 455,434 Q 492,421 530,434 Q 568,447 606,434 Q 644,421 682,434 Q 714,444 754,434"/>
+                <path d="M 455,456 Q 492,443 530,456 Q 568,469 606,456 Q 644,443 682,456 Q 714,466 754,456"/>
+                <path d="M 455,478 Q 492,465 530,478 Q 568,491 606,478 Q 644,465 682,478 Q 714,488 754,478"/>
+              </g>
+
+              <!-- 简笔帆船（左下角） -->
+              <g stroke="rgba(80,45,10,0.16)" stroke-linejoin="round"
+                 stroke-linecap="round" fill="rgba(80,45,10,0.07)">
+                <!-- 船身 -->
+                <path d="M 36,450 Q 95,464 154,450 L 144,414 L 46,414 Z"/>
+                <!-- 桅杆 -->
+                <line x1="96" y1="414" x2="96" y2="318" stroke-width="1.9"/>
+                <!-- 左帆 -->
+                <path d="M 96,318 L 96,412 L 46,382 Z" fill-opacity="0.09"/>
+                <!-- 右帆 -->
+                <path d="M 96,318 L 96,412 L 150,378 Z" fill-opacity="0.09"/>
+                <!-- 三角旗 -->
+                <path d="M 96,318 L 114,328 L 96,338"
+                      fill="rgba(80,45,10,0.13)" stroke-width="1"/>
+                <!-- 水线 -->
+                <path d="M 18,452 Q 56,444 96,452 Q 136,460 174,452"
+                      fill="none" stroke-width="1.1"/>
+              </g>
+
+              <!-- 八方罗盘（右上角，中心 682,74） -->
+              <g fill="none" stroke="rgba(80,45,10,0.17)" stroke-width="1.2">
+                <circle cx="682" cy="74" r="42"/>
+                <circle cx="682" cy="74" r="7"/>
+                <!-- 主轴 N-S, W-E -->
+                <line x1="682" y1="32"  x2="682" y2="116"/>
+                <line x1="640" y1="74"  x2="724" y2="74"/>
+                <!-- 斜轴 -->
+                <line x1="653" y1="45"  x2="711" y2="103" stroke-width="0.9"/>
+                <line x1="711" y1="45"  x2="653" y2="103" stroke-width="0.9"/>
+              </g>
+              <!-- N 指针（实心） -->
+              <polygon points="682,32 677,52 682,47 687,52"
+                       fill="rgba(80,45,10,0.24)" stroke="none"/>
+              <polygon points="682,116 677,96 682,101 687,96"
+                       fill="rgba(80,45,10,0.12)" stroke="none"/>
+              <g font-size="11" font-family="Georgia,serif"
+                 fill="rgba(80,45,10,0.24)" text-anchor="middle">
+                <text x="682" y="21">N</text>
+                <text x="682" y="132">S</text>
+                <text x="624" y="78">W</text>
+                <text x="730" y="78">E</text>
+              </g>
+
+              <!-- 散落小岛屿 -->
+              <g fill="rgba(80,45,10,0.075)" stroke="rgba(80,45,10,0.11)"
+                 stroke-width="0.9">
+                <ellipse cx="312" cy="192" rx="26" ry="12" transform="rotate(-16,312,192)"/>
+                <ellipse cx="458" cy="382" rx="20" ry="10" transform="rotate(14,458,382)"/>
+                <ellipse cx="580" cy="248" rx="16" ry="8"  transform="rotate(-9,580,248)"/>
+                <ellipse cx="170" cy="370" rx="22" ry="11" transform="rotate(20,170,370)"/>
+                <ellipse cx="386" cy="294" rx="14" ry="7"  transform="rotate(-13,386,294)"/>
+                <ellipse cx="618" cy="168" rx="18" ry="9"  transform="rotate(7,618,168)"/>
+              </g>
+
+              <!-- 虚线航线（连接四个标记点） -->
+              <!-- M1(190,150) → M2(532,125) → M3(494,300) → M4(228,340) -->
+              <path d="M 190,150 C 308,126 420,126 532,125
+                       C 522,200 510,252 494,300
+                       C 418,324 328,336 228,340"
+                    fill="none" stroke="rgba(80,45,10,0.24)"
+                    stroke-width="1.3" stroke-dasharray="6,4"
+                    stroke-linecap="round"/>
+
+              <!-- 地图标题 -->
+              <text x="46" y="54"
+                    font-family="'LXGW WenKai','Noto Serif SC',Georgia,serif"
+                    font-size="25" fill="rgba(80,45,10,0.30)"
+                    transform="rotate(-3,46,54)">treasure</text>
+              <text x="50" y="72"
+                    font-family="'LXGW WenKai','Noto Serif SC',Georgia,serif"
+                    font-size="11" fill="rgba(80,45,10,0.26)"
+                    transform="rotate(-3,50,72)">ZeyCloud · 2026</text>
+            </svg><!-- /.tmap-bg -->
+
+            <!-- ── 交互层 ── -->
+            <div class="tmap-content" id="tmap-content">
+
+              <!-- 卷起按钮 -->
+              <button class="scroll-close-btn" id="egg-scroll-close">卷 起</button>
+
+              <!-- 标记一（左上 25%,30%）下雨了 -->
+              <div class="tmap-marker" data-idx="0" style="left:25%;top:30%">
+                <svg class="tmap-pin" viewBox="0 0 28 42"
+                     xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <defs>
+                    <radialGradient id="pg0" cx="36%" cy="28%" r="62%">
+                      <stop offset="0%"   stop-color="#f4aa6a"/>
+                      <stop offset="48%"  stop-color="#c8783a"/>
+                      <stop offset="100%" stop-color="#7c3a0a"/>
+                    </radialGradient>
+                  </defs>
+                  <ellipse cx="14" cy="41" rx="4" ry="1.5" fill="rgba(0,0,0,0.18)"/>
+                  <line x1="14" y1="24" x2="14" y2="40"
+                        stroke="#7a4818" stroke-width="2.2" stroke-linecap="round"/>
+                  <circle cx="14" cy="13" r="12.5" fill="url(#pg0)"/>
+                  <ellipse cx="9" cy="8.5" rx="4.5" ry="3"
+                           fill="rgba(255,255,255,0.28)"
+                           transform="rotate(-22,9,8.5)"/>
+                  <circle cx="14" cy="13" r="12.5" fill="none"
+                          stroke="rgba(0,0,0,0.12)" stroke-width="1.5"/>
+                </svg>
+                <div class="marker-note" style="transform:rotate(-1.5deg)">
+                  下雨了<br>擦擦玻璃
+                </div>
+              </div>
+
+              <!-- 标记二（右上 70%,25%）数据小人 -->
+              <div class="tmap-marker" data-idx="1" style="left:70%;top:25%">
+                <svg class="tmap-pin" viewBox="0 0 28 42"
+                     xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <defs>
+                    <radialGradient id="pg1" cx="36%" cy="28%" r="62%">
+                      <stop offset="0%"   stop-color="#d28a4a"/>
+                      <stop offset="48%"  stop-color="#a05c2a"/>
+                      <stop offset="100%" stop-color="#5e2c08"/>
+                    </radialGradient>
+                  </defs>
+                  <ellipse cx="14" cy="41" rx="4" ry="1.5" fill="rgba(0,0,0,0.18)"/>
+                  <line x1="14" y1="24" x2="14" y2="40"
+                        stroke="#6a3810" stroke-width="2.2" stroke-linecap="round"/>
+                  <circle cx="14" cy="13" r="12.5" fill="url(#pg1)"/>
+                  <ellipse cx="9" cy="8.5" rx="4.5" ry="3"
+                           fill="rgba(255,255,255,0.22)"
+                           transform="rotate(-22,9,8.5)"/>
+                  <circle cx="14" cy="13" r="12.5" fill="none"
+                          stroke="rgba(0,0,0,0.12)" stroke-width="1.5"/>
+                </svg>
+                <div class="marker-note" style="transform:rotate(1.8deg)">
+                  数据镜头<br>藏着小人
+                </div>
+              </div>
+
+              <!-- 标记三（中右 65%,60%）书签 -->
+              <div class="tmap-marker" data-idx="2" style="left:65%;top:60%">
+                <svg class="tmap-pin" viewBox="0 0 28 42"
+                     xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <defs>
+                    <radialGradient id="pg2" cx="36%" cy="28%" r="62%">
+                      <stop offset="0%"   stop-color="#f4aa6a"/>
+                      <stop offset="48%"  stop-color="#c8783a"/>
+                      <stop offset="100%" stop-color="#7c3a0a"/>
+                    </radialGradient>
+                  </defs>
+                  <ellipse cx="14" cy="41" rx="4" ry="1.5" fill="rgba(0,0,0,0.18)"/>
+                  <line x1="14" y1="24" x2="14" y2="40"
+                        stroke="#7a4818" stroke-width="2.2" stroke-linecap="round"/>
+                  <circle cx="14" cy="13" r="12.5" fill="url(#pg2)"/>
+                  <ellipse cx="9" cy="8.5" rx="4.5" ry="3"
+                           fill="rgba(255,255,255,0.28)"
+                           transform="rotate(-22,9,8.5)"/>
+                  <circle cx="14" cy="13" r="12.5" fill="none"
+                          stroke="rgba(0,0,0,0.12)" stroke-width="1.5"/>
+                </svg>
+                <div class="marker-note" style="transform:rotate(-0.8deg)">
+                  往下滚<br>书签来了
+                </div>
+              </div>
+
+              <!-- 标记四（左下 30%,68%）点击空白 -->
+              <div class="tmap-marker" data-idx="3" style="left:30%;top:68%">
+                <svg class="tmap-pin" viewBox="0 0 28 42"
+                     xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <defs>
+                    <radialGradient id="pg3" cx="36%" cy="28%" r="62%">
+                      <stop offset="0%"   stop-color="#c07242"/>
+                      <stop offset="48%"  stop-color="#8b4513"/>
+                      <stop offset="100%" stop-color="#4e2008"/>
+                    </radialGradient>
+                  </defs>
+                  <ellipse cx="14" cy="41" rx="4" ry="1.5" fill="rgba(0,0,0,0.18)"/>
+                  <line x1="14" y1="24" x2="14" y2="40"
+                        stroke="#5a2c08" stroke-width="2.2" stroke-linecap="round"/>
+                  <circle cx="14" cy="13" r="12.5" fill="url(#pg3)"/>
+                  <ellipse cx="9" cy="8.5" rx="4.5" ry="3"
+                           fill="rgba(255,255,255,0.22)"
+                           transform="rotate(-22,9,8.5)"/>
+                  <circle cx="14" cy="13" r="12.5" fill="none"
+                          stroke="rgba(0,0,0,0.12)" stroke-width="1.5"/>
+                </svg>
+                <div class="marker-note" style="transform:rotate(2.2deg)">
+                  点击空白<br>看看吧
+                </div>
+              </div>
+
+              <!-- Tooltip -->
+              <div class="tmap-tooltip" id="tmap-tooltip">
+                <div class="tt-hint"   id="tt-hint"></div>
+                <div class="tt-detail" id="tt-detail"></div>
+              </div>
+
+              <!-- 底部文字 -->
+              <div class="tmap-footer">共 4 处，找到几个？</div>
+
+              <!-- 蜡封印章 -->
+              <div class="tmap-stamp">
+                <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <polygon points="8,0.5 9.8,5.4 14.9,5.4 10.8,8.6 12.4,13.5
+                                   8,10.5 3.6,13.5 5.2,8.6 1.1,5.4 6.2,5.4"
+                           fill="rgba(255,215,205,0.88)"/>
+                </svg>
+                ZeyCloud
+              </div>
+
+            </div><!-- /#tmap-content -->
+          </div><!-- /.scroll-open-face -->
+
+        </div><!-- /.scroll-paper -->
+
+        <!-- 下轴头 -->
+        <div class="scroll-axis">
+          <div class="axis-cap"></div>
+          <div class="axis-rod"></div>
+          <div class="axis-cap"></div>
+        </div>
+
+        <!-- 收起状态蒙层（绳子 + 标题，覆盖全卷轴含轴头） -->
+        <div class="scroll-collapsed-overlay" id="egg-collapsed-overlay"
+             aria-hidden="true">
+          <div class="rope-band"></div>
+          <div class="rope-knot"></div>
+          <span class="scroll-collapsed-title">§ 五 &emsp; 彩 蛋</span>
+        </div>
+
+      </div><!-- /.scroll-wrap -->
+    </div><!-- /.scroll-outer -->
   </section>
 
   <footer class="page-footer">
@@ -2188,6 +3080,11 @@ body.caff-body-jitter {
   </footer>
 
 </main>
+
+<!-- 🔖 彩蛋：滚动进度书签（必须在 <script> 之前，IIFE 初始化时需要 DOM 中存在该元素） -->
+<div id="egg-bookmark" aria-hidden="true">
+  <span id="egg-bookmark-text">序章·翻开这里</span>
+</div>
 
 <script>
 /* ============================================================
@@ -2715,15 +3612,56 @@ const myData = {
       { date:"2026-05-27", minutes:411,  sessions:[{start:"13:38",end:"18:21"},{start:"20:22",end:"22:30"}] },
     ],
     stats: {
-      totalDays:    44,
-      totalMinutes: 10039,
+      totalDays:    46,
+      totalMinutes: 10209,
       longestDay:   { date:"2026-03-11", minutes:473 },
-      avgMinutes:   228,
+      avgMinutes:   221,
       monthlyTotals: [
-        { month:"3月", minutes:2806 },
+        { month:"3月", minutes:2969 },
         { month:"4月", minutes:3865 },
-        { month:"5月", minutes:3368 },
+        { month:"5月", minutes:3375 },
       ],
+      floorStats: [
+        { floor:4, label:"四楼", minutes:3175, visits:25 },
+        { floor:6, label:"六楼", minutes:7034, visits:44 },
+      ],
+      zoneStats: [
+        { zone:"6楼SE区", minutes:6472, percent:63 },
+        { zone:"4楼SE区", minutes:2668, percent:26 },
+        { zone:"4楼SW区", minutes:507,  percent:5  },
+        { zone:"6楼SW区", minutes:503,  percent:5  },
+        { zone:"其他",    minutes:59,   percent:1  },
+      ],
+      monthlySeats: {
+        "全部": [
+          { seat:"W6-SE-028", minutes:1982, visits:12, label:"我的专属角落", floor:6 },
+          { seat:"W6-SE-027", minutes:1805, visits:8,  label:"备选阵地",     floor:6 },
+          { seat:"W4-SE-030", minutes:620,  visits:4,  label:"早期大本营",   floor:4 },
+          { seat:"W6-SE-031", minutes:608,  visits:5,  label:"专注一隅",     floor:6 },
+          { seat:"W6-SE-026", minutes:454,  visits:3,  label:"偶遇新视界",   floor:6 },
+        ],
+        "3月": [
+          { seat:"W4-SE-030", minutes:580, visits:3, label:"早期大本营", floor:4 },
+          { seat:"W6-SE-026", minutes:120, visits:1, label:"偶遇新视界", floor:6 },
+        ],
+        "4月": [
+          { seat:"W6-SE-028", minutes:1200, visits:7, label:"我的专属角落", floor:6 },
+          { seat:"W6-SE-027", minutes:1000, visits:5, label:"备选阵地",     floor:6 },
+          { seat:"W6-SE-031", minutes:400,  visits:3, label:"专注一隅",     floor:6 },
+        ],
+        "5月": [
+          { seat:"W6-SE-028", minutes:782, visits:5, label:"我的专属角落", floor:6 },
+          { seat:"W6-SE-027", minutes:805, visits:3, label:"备选阵地",     floor:6 },
+          { seat:"W4-SE-030", minutes:40,  visits:1, label:"早期大本营",   floor:4 },
+        ],
+      },
+      floorMigration: {
+        "全部": { floor4:31, floor6:69 },
+        "3月":  { floor4:81, floor6:19 },
+        "4月":  { floor4:4,  floor6:96 },
+        "5月":  { floor4:18, floor6:82 },
+      },
+      insight: "3月在4楼扎根，4月全面迁移6楼SE角落，从此固定下来——W6-SE-028是你在交大图书馆的家。",
     },
   },
 };
@@ -3960,10 +4898,13 @@ function startAutoPlay() {
 
 /* ── 生成齿孔 ─────────────────────────────────────── */
 function renderSprockets() {
-  ["fc-sp-top", "fc-sp-bottom"].forEach(id => {
-    const el = document.getElementById(id);
+  ["fc-sp-top", "fc-sp-bottom"].forEach(function(id) {
+    var el = document.getElementById(id);
     if (!el) return;
-    el.innerHTML = Array(28).fill('<i class="fc-sp"></i>').join("");
+    /* 在 modal 可见后调用时 offsetWidth 已可读；回退值 800 保证足量 */
+    var stripW = (el.offsetWidth) || (el.parentElement && el.parentElement.offsetWidth) || 800;
+    var count  = Math.ceil(stripW / 15) + 6;
+    el.innerHTML = Array(count).fill('<i class="fc-sp"></i>').join("");
   });
 }
 
@@ -3975,9 +4916,6 @@ function openStarModal(key, dotRect) {
   document.getElementById("smod-emoji").textContent    = d.emoji;
   document.getElementById("smod-label").textContent    = d.label;
   document.getElementById("smod-desc").textContent     = d.desc;
-
-  // 渲染齿孔
-  renderSprockets();
 
   smIdx = 0;
   const track = document.getElementById("smod-track");
@@ -4030,9 +4968,12 @@ function openStarModal(key, dotRect) {
   overlay.classList.add("is-open");
   document.body.style.overflow = "hidden";
 
-  // 等 Modal 完成渲染后再读 offsetWidth 启动匀速轮播
+  // 等 Modal 完成渲染后再读 offsetWidth 启动匀速轮播 + 填充齿孔
   requestAnimationFrame(function() {
-    requestAnimationFrame(startAutoPlay); // 双 rAF 确保布局完成
+    requestAnimationFrame(function() {
+      renderSprockets(); // modal 可见后读 offsetWidth，齿孔才能覆盖全宽
+      startAutoPlay();
+    });
   });
 }
 
@@ -4362,6 +5303,138 @@ function renderLibrary() {
   buildSkyline(0);
 
   /* ════════════════════════════════════════════════════════
+     渲染：🪑 座位偏好与空间迁移卡
+  ════════════════════════════════════════════════════════ */
+  var SEAT_MONTH_INSIGHTS = {
+    "全部": lib.stats.insight || "",
+    "3月":  "这个月你刚刚开始探索，4楼是主场，偶尔尝试六楼——一切都还是起点。",
+    "4月":  "4月是一次彻底的迁移，几乎全住进了六楼SE区，状态进入巅峰。",
+    "5月":  "六楼依然是主场，节奏更从容，偶尔一两次回到4楼，像探望旧日的自己。",
+  };
+
+  function buildSeatCard(mKey) {
+    var el = document.getElementById('js-lib-seat-card');
+    if (!el || !lib.stats.monthlySeats) return;
+
+    var seats = lib.stats.monthlySeats[mKey] || [];
+    var mig   = (lib.stats.floorMigration || {})[mKey] || { floor4: 31, floor6: 69 };
+    var rankSyms = ['①','②','③','④','⑤'];
+
+    /* ── minutes → "Xh Ym" ── */
+    function fmtM(min) {
+      var h = Math.floor(min / 60), m = min % 60;
+      if (h > 0 && m > 0) return h + 'h ' + m + 'm';
+      if (h > 0) return h + 'h';
+      return m + 'm';
+    }
+
+    function doRender() {
+      /* 座位列表 */
+      var seatsHtml = seats.length
+        ? seats.map(function(s, i) {
+            return '<div class="lib-seat-row' + (i === 0 ? ' seat-top' : '') + '">'
+              + '<span class="lib-seat-rank">' + (rankSyms[i] || (i + 1)) + '</span>'
+              + '<span class="lib-seat-id">' + s.seat + '</span>'
+              + '<span class="lib-seat-label-tag">' + s.label + '</span>'
+              + '<span class="lib-seat-meta">'
+              +   '<span class="lib-seat-time">' + fmtM(s.minutes) + '</span>'
+              +   '<span class="lib-seat-visits">' + s.visits + '次打卡</span>'
+              + '</span>'
+              + '</div>';
+          }).join('')
+        : '<div style="padding:14px 0;text-align:center;color:var(--text-mute);'
+          + 'font-family:Georgia,serif;font-size:0.64rem;">暂无座位数据</div>';
+
+      /* 楼层迁移双色条 */
+      var f4 = mig.floor4, f6 = mig.floor6;
+      var migHtml = '<div class="lib-floor-bar-wrap">'
+        + '<div class="lib-floor-bar-track">'
+        +   '<div class="lib-floor-seg lib-floor-seg-4" style="width:' + f4 + '%"></div>'
+        +   '<div class="lib-floor-seg lib-floor-seg-6" style="width:' + f6 + '%"></div>'
+        + '</div>'
+        + '<div class="lib-floor-labels">'
+        +   '<span class="lib-floor-lbl">'
+        +     '<span class="lib-floor-dot" style="background:#A8B9A2"></span>'
+        +     '<span class="lib-floor-name">四楼&nbsp;</span>'
+        +     '<span class="lib-floor-pct">' + f4 + '%</span>'
+        +   '</span>'
+        +   '<span class="lib-floor-lbl">'
+        +     '<span class="lib-floor-pct">' + f6 + '%</span>'
+        +     '<span class="lib-floor-name">&nbsp;六楼</span>'
+        +     '<span class="lib-floor-dot" style="background:#C9A84C;margin-left:3px"></span>'
+        +   '</span>'
+        + '</div>'
+        + '</div>';
+
+      /* 区域细分（仅"全部"显示） */
+      var zoneHtml = '';
+      if (mKey === '全部' && lib.stats.zoneStats) {
+        zoneHtml = '<div class="lib-seat-col-label" style="margin-top:12px">区域细分</div>'
+          + '<div class="lib-zone-rows">'
+          + lib.stats.zoneStats.map(function(z) {
+              return '<div class="lib-zone-row">'
+                + '<span class="lib-zone-name">' + z.zone + '</span>'
+                + '<span class="lib-zone-bar-bg">'
+                +   '<span class="lib-zone-bar-fill" style="width:' + z.percent + '%"></span>'
+                + '</span>'
+                + '<span class="lib-zone-pct">' + z.percent + '%</span>'
+                + '</div>';
+            }).join('')
+          + '</div>';
+      }
+
+      /* Insight 引用 */
+      var insightTxt = SEAT_MONTH_INSIGHTS[mKey] || '';
+      var insightHtml = insightTxt
+        ? '<div class="lib-seat-insight">「' + insightTxt + '」</div>'
+        : '';
+
+      /* 写入 DOM */
+      el.innerHTML =
+        '<div class="lib-seat-card">'
+        + '<div class="lib-seat-header">'
+        +   '<span class="lib-seat-title">🪑 座位偏好与空间迁移</span>'
+        +   '<span class="lib-seat-month-badge">' + mKey + '</span>'
+        + '</div>'
+        + '<div class="lib-seat-card-inner">'
+        +   '<div class="lib-seat-body">'
+        +     '<div class="lib-seat-list-col">'
+        +       '<div class="lib-seat-col-label">最爱座位 Top ' + seats.length + '</div>'
+        +       seatsHtml
+        +     '</div>'
+        +     '<div class="lib-floor-col">'
+        +       '<div class="lib-seat-col-label">楼层分布（时长占比）</div>'
+        +       migHtml
+        +       zoneHtml
+        +       insightHtml
+        +     '</div>'
+        +   '</div>'
+        + '</div>'
+        + '</div>';
+
+      /* 淡入 */
+      var inner = el.querySelector('.lib-seat-card-inner');
+      if (inner) {
+        inner.style.opacity = '0';
+        requestAnimationFrame(function() {
+          requestAnimationFrame(function() { inner.style.opacity = '1'; });
+        });
+      }
+    }
+
+    /* 若已有内容则先淡出再重建，否则直接渲染 */
+    var existing = el.querySelector('.lib-seat-card-inner');
+    if (existing) {
+      existing.style.opacity = '0';
+      setTimeout(doRender, 200);
+    } else {
+      doRender();
+    }
+  }
+
+  buildSeatCard('全部');
+
+  /* ════════════════════════════════════════════════════════
      交互
   ════════════════════════════════════════════════════════ */
   var activeClkH  = -1;
@@ -4464,8 +5537,9 @@ function renderLibrary() {
       activeMonth = parseInt(btn.dataset.month) || 0;
       activeClkH  = -1;
       activeBarDi = -1;
-      buildClock(activeMonth);   /* 重建圆盘，颜色按月动态更新 */
-      buildSkyline(activeMonth); /* 重建天际线，宽度动态扩展 */
+      buildClock(activeMonth);    /* 重建圆盘，颜色按月动态更新 */
+      buildSkyline(activeMonth);  /* 重建天际线，宽度动态扩展 */
+      buildSeatCard(activeMonth === 0 ? '全部' : activeMonth + '月'); /* 重建座位卡 */
     });
   });
 }
@@ -4754,12 +5828,13 @@ function renderDualHeatmap() {
     +'<div class="dm-personality-conclusion">结论：你是一个「压力驱动型咖啡人」☕</div>';
 
   // 构建左侧下半区（天气预报 + 人格卡），压力模式专用
-  const wxDays = (function() {
-    const todayDt = new Date(DM_TODAY);
+  /* 根据任意起始日期生成 7 天天气条 HTML */
+  function buildWxDays(startDs) {
+    const startDt = new Date(startDs);
     const wdArr2  = ['日','一','二','三','四','五','六'];
     const dayArr  = [];
     for (let i=1; i<=7; i++) {
-      const d = new Date(todayDt); d.setDate(todayDt.getDate()+i);
+      const d = new Date(startDt); d.setDate(startDt.getDate()+i);
       const ds = fmt(d);
       const ord2 = acadByDate[ds] || { stress:0, ddls:[], exams:[] };
       const stress2 = ord2.stress || 0;
@@ -4787,7 +5862,8 @@ function renderDualHeatmap() {
         +'<div class="dm-wx-ddls">'+ddlH2+'</div></div>');
     }
     return dayArr.join('');
-  })();
+  }
+  const wxDays = buildWxDays(DM_TODAY);
 
   const lbEl = document.createElement('div');
   lbEl.id = 'dm-left-bottom';
@@ -4795,12 +5871,29 @@ function renderDualHeatmap() {
   lbEl.innerHTML =
     '<div class="dm-left-sep"></div>'
     +'<div class="dm-weather-widget" style="margin-top:0;border-left:none;border-right:none;border-radius:0;padding:12px 0">'
-    +'<div class="dm-wx-title">📡 未来7天压力预报</div>'
-    +'<div class="dm-wx-strip">'+wxDays+'</div></div>'
+    +'<div class="dm-wx-title" id="dm-wx-title">📡 未来7天压力预报</div>'
+    +'<div class="dm-wx-strip" id="dm-wx-strip" style="transition:opacity 0.18s ease">'+wxDays+'</div></div>'
     +'<div class="dm-left-sep"></div>'
     +'<div class="dm-personality-card" style="margin:0;display:block">'
     +personBodyHTML+'</div>';
   leftEl.appendChild(lbEl);
+
+  /* 更新天气条：以任意日期为起点，淡出→换内容→淡入 */
+  function updateWxStrip(startDs) {
+    const titleEl = document.getElementById('dm-wx-title');
+    const stripEl = document.getElementById('dm-wx-strip');
+    if (!titleEl || !stripEl) return;
+    const d = new Date(startDs);
+    const mo = d.getMonth() + 1, day = d.getDate();
+    titleEl.textContent = startDs === DM_TODAY
+      ? '📡 未来7天压力预报'
+      : '📡 以 ' + mo + '月' + day + '日 为起点的未来7天';
+    stripEl.style.opacity = '0';
+    setTimeout(function () {
+      stripEl.innerHTML = buildWxDays(startDs);
+      stripEl.style.opacity = '1';
+    }, 180);
+  }
 
   function charSVG(si, isPred) {
     var op = isPred ? '0.72' : '1';
@@ -5169,6 +6262,8 @@ function renderDualHeatmap() {
     } else {
       rightEl.innerHTML = pressureRightDefault;
     }
+    /* 同步更新左侧天气条：以点击日为起点；未选中则恢复默认 */
+    updateWxStrip(ds || DM_TODAY);
     _bindCourseFilter();
   }
 
@@ -5346,6 +6441,442 @@ document.addEventListener("DOMContentLoaded", () => {
   initStarMap();
   initLineAnimation();
 });
+
+/* ============================================================
+   彩蛋：🍃 树叶滚动进度书签
+   ============================================================ */
+(function () {
+  /* 章节配置：id、标签文字、叶片颜色 */
+  var SECTIONS = [
+    { id: 'about',   label: '你已读完 第一章', color: '#b5c99a' },
+    { id: 'reading', label: '你已读完 第二章', color: '#d4a853' },
+    { id: 'library', label: '你已读完 第三章', color: '#c47c3a' },
+    { id: 'dualmap', label: '你已读完 第四章', color: '#a0522d' },
+    { id: 'egg',     label: '你已读完 全书 ✦', color: '#c8a96e' },
+  ];
+  var DEFAULT_LABEL = '序章·翻开这里';
+  var DEFAULT_COLOR = '#c8d5b9';
+
+  var bm     = document.getElementById('egg-bookmark');
+  var bmText = document.getElementById('egg-bookmark-text');
+  if (!bm || !bmText) return;
+
+  var currentLabel = '';   /* 强制第一次触发更新 */
+  var shakeTimer   = null;
+
+  /* 根据 scrollY + offsetTop 判断当前章节 */
+  function getActive() {
+    var scrollY  = window.scrollY || window.pageYOffset;
+    var winH     = window.innerHeight;
+    /* 触发线：当前视口往下 40%（即滚过区段中上部才算进入） */
+    var trigger  = scrollY + winH * 0.40;
+    var active   = null;
+    for (var i = 0; i < SECTIONS.length; i++) {
+      var el = document.getElementById(SECTIONS[i].id);
+      if (!el) continue;
+      /* offsetTop 是相对文档顶部的距离，不受视口影响，始终准确 */
+      if (el.offsetTop <= trigger) {
+        active = SECTIONS[i];
+      }
+    }
+    return active;   /* null → 序章 */
+  }
+
+  function triggerShake() {
+    if (shakeTimer) clearTimeout(shakeTimer);
+    bm.classList.remove('shaking');
+    /* 强制重绘后再加回，确保动画重播 */
+    void bm.offsetWidth;
+    bm.classList.add('shaking');
+    shakeTimer = setTimeout(function () {
+      bm.classList.remove('shaking');
+      shakeTimer = null;
+    }, 450);
+  }
+
+  function updateBookmark() {
+    var active = getActive();
+    var label  = active ? active.label : DEFAULT_LABEL;
+    var color  = active ? active.color : DEFAULT_COLOR;
+
+    if (label === currentLabel) return;
+    currentLabel = label;
+
+    /* 叶片颜色（CSS transition: background 0.6s 已声明） */
+    bm.style.background = color;
+
+    /* 叶脉颜色跟随（深 20%，用 rgba 叠加黑色模拟） */
+    /* ::after 的 background 无法直接操控，用 CSS 变量代替 */
+    bm.style.setProperty('--leaf-vein', 'rgba(0,0,0,0.22)');
+
+    /* 文字淡出 → 换字 → 淡入 */
+    bmText.style.opacity = '0';
+    setTimeout(function () {
+      bmText.textContent = label;
+      bmText.style.opacity = '1';
+    }, 200);
+
+    /* 叶片抖动 */
+    triggerShake();
+  }
+
+  window.addEventListener('scroll', updateBookmark, { passive: true });
+  window.addEventListener('resize', updateBookmark, { passive: true });
+
+  /* 初次同步（DOMContentLoaded 后已可读 offsetTop） */
+  updateBookmark();
+}());
+
+/* ============================================================
+   彩蛋：🕐 时间感应问候条
+   ============================================================ */
+(function () {
+  /* sessionStorage 记录本次已关闭，刷新前不再重复出现 */
+  if (sessionStorage.getItem('greetingDismissed')) return;
+
+  var GREETINGS = [
+    { range: [0,  5],  text: '这么晚还没睡，屏幕亮着也算一种陪伴。' },
+    { range: [6,  8],  text: '清晨好，今天也要好好的。' },
+    { range: [9,  11], text: '上午的状态最好，适合做难事。' },
+    { range: [12, 13], text: '吃饭了吗？' },
+    { range: [14, 17], text: '午后的阳光适合读书。' },
+    { range: [18, 19], text: '黄昏是一天里最温柔的时刻。' },
+    { range: [20, 22], text: '这么晚还在浏览，辛苦了。' },
+    { range: [23, 23], text: '快去睡吧，明天还要继续。' },
+  ];
+
+  var h = new Date().getHours();
+  var matched = null;
+  for (var i = 0; i < GREETINGS.length; i++) {
+    if (h >= GREETINGS[i].range[0] && h <= GREETINGS[i].range[1]) {
+      matched = GREETINGS[i]; break;
+    }
+  }
+  var text = matched ? matched.text : '欢迎来到这里。';
+
+  /* 动态创建问候条，插入 body 最前 */
+  var bar = document.createElement('div');
+  bar.id = 'greeting-bar';
+  bar.innerHTML =
+    '<span id="greeting-text">' + text + '</span>'
+    + '<button id="greeting-close" aria-label="关闭问候">×</button>';
+  document.body.insertBefore(bar, document.body.firstChild);
+
+  /* 延迟 1 秒后滑入 */
+  setTimeout(function () {
+    bar.classList.add('gb-visible');
+  }, 1000);
+
+  /* 关闭按钮 */
+  document.getElementById('greeting-close').addEventListener('click', function () {
+    bar.classList.remove('gb-visible');
+    bar.classList.add('gb-hiding');
+    sessionStorage.setItem('greetingDismissed', '1');
+    /* 动画结束后彻底隐藏，不占据渲染树 */
+    setTimeout(function () { bar.style.display = 'none'; }, 680);
+  });
+}());
+
+/* ============================================================
+   彩蛋：🗺 卷轴藏宝图
+   ============================================================ */
+(function () {
+  var wrap     = document.getElementById('egg-scroll-wrap');
+  var overlay  = document.getElementById('egg-collapsed-overlay');
+  var closeBtn = document.getElementById('egg-scroll-close');
+  var tooltip  = document.getElementById('tmap-tooltip');
+  var ttHint   = document.getElementById('tt-hint');
+  var ttDetail = document.getElementById('tt-detail');
+  var content  = document.getElementById('tmap-content');
+  if (!wrap) return;
+
+  /* 四处彩蛋详情 */
+  var MARKER_DATA = [
+    { hint: '切换台灯按钮旁，雨夜模式下窗户会起雾',
+      detail: '试试切换到夜间模式，再看看侧边栏的窗户' },
+    { hint: '试着给她买杯咖啡，喝到过量会有惊喜',
+      detail: '数据双镜头里住着一个小人，咖啡喝多了会怎样？' },
+    { hint: '页面右侧有一枚树叶书签，随章节变色',
+      detail: '滚动页面，书签的颜色和文字都会跟着变' },
+    { hint: '每次点击页面空白处都会飘落不同的东西',
+      detail: '多试几次，看看都能飘下来什么' },
+  ];
+
+  var isOpen = false;
+
+  /* ── 展开 ── */
+  function openScroll() {
+    if (isOpen) return;
+    isOpen = true;
+    wrap.classList.add('is-open');
+    wrap.removeAttribute('title');
+    wrap.setAttribute('aria-expanded', 'true');
+    wrap.setAttribute('tabindex', '-1');
+  }
+
+  /* ── 收起 ── */
+  function closeScroll() {
+    if (!isOpen) return;
+    isOpen = false;
+    hideTooltip();
+    wrap.classList.remove('is-open');
+    wrap.setAttribute('title', '点击展开藏宝图');
+    wrap.setAttribute('aria-expanded', 'false');
+    wrap.setAttribute('tabindex', '0');
+  }
+
+  /* ── 展开：点击卷轴（收起状态） ── */
+  wrap.addEventListener('click', function (e) {
+    /* 只有点击收起蒙层（或卷轴非展开区域）时才打开 */
+    if (!isOpen) { openScroll(); }
+  });
+
+  /* ── 展开：键盘（Enter / Space） ── */
+  wrap.addEventListener('keydown', function (e) {
+    if (!isOpen && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      openScroll();
+    }
+  });
+
+  /* ── 收起按钮 ── */
+  if (closeBtn) {
+    closeBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      closeScroll();
+    });
+  }
+
+  /* ── Tooltip 逻辑 ── */
+  function hideTooltip() {
+    if (!tooltip) return;
+    tooltip.classList.remove('is-vis');
+    /* CSS animation 结束后再隐藏，避免闪烁 */
+    setTimeout(function () {
+      if (!tooltip.classList.contains('is-vis')) tooltip.style.display = 'none';
+    }, 350);
+  }
+
+  var markers = document.querySelectorAll('.tmap-marker');
+  markers.forEach(function (m) {
+    m.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (!tooltip || !ttHint || !ttDetail || !content) return;
+
+      var idx  = parseInt(m.dataset.idx, 10);
+      var data = MARKER_DATA[idx];
+      if (!data) return;
+
+      /* 再次点击同一标记 → 关闭 */
+      if (tooltip.dataset.activeIdx === String(idx) &&
+          tooltip.classList.contains('is-vis')) {
+        hideTooltip();
+        return;
+      }
+
+      /* 填充内容 */
+      ttHint.textContent   = data.hint;
+      ttDetail.textContent = data.detail;
+      tooltip.dataset.activeIdx = String(idx);
+
+      /* 定位（相对 tmap-content） */
+      var mRect = m.getBoundingClientRect();
+      var cRect = content.getBoundingClientRect();
+      var TTW   = 210, TTH = 86;
+      var cx    = mRect.left - cRect.left + mRect.width / 2;  /* 标记中心 X */
+      var my    = mRect.top  - cRect.top;                      /* 标记顶边 Y */
+
+      var left = cx - TTW / 2;
+      /* 防右溢 */
+      if (left + TTW > cRect.width - 8) left = cRect.width - TTW - 8;
+      /* 防左溢 */
+      if (left < 6) left = 6;
+
+      /* 优先显示在标记上方，否则显示在下方 */
+      var top = my - TTH - 8;
+      if (top < 6) top = mRect.bottom - cRect.top + 8;
+
+      tooltip.style.left = left + 'px';
+      tooltip.style.top  = top  + 'px';
+      tooltip.style.display = 'block';
+
+      /* 重启抖动动画 */
+      tooltip.classList.remove('is-vis');
+      void tooltip.offsetWidth;
+      tooltip.classList.add('is-vis');
+    });
+  });
+
+  /* ── 点击地图其他区域关闭 Tooltip ── */
+  if (content) {
+    content.addEventListener('click', function (e) {
+      if (!e.target.closest('.tmap-marker') && !e.target.closest('.tmap-tooltip')) {
+        hideTooltip();
+      }
+    });
+  }
+
+  /* ── 侧边栏「§ 五 彩蛋」点击自动展开 ── */
+  var sidebarLink = document.querySelector('a[href="#egg"]');
+  if (sidebarLink) {
+    sidebarLink.addEventListener('click', function () {
+      /* 等待平滑滚动完成后再展开 */
+      setTimeout(openScroll, 700);
+    });
+  }
+  /* 直接通过 URL hash 访问时也自动展开 */
+  if (window.location.hash === '#egg') {
+    setTimeout(openScroll, 900);
+  }
+  window.addEventListener('hashchange', function () {
+    if (window.location.hash === '#egg') setTimeout(openScroll, 700);
+  });
+}());
+
+/* ============================================================
+   彩蛋：🍂 点击空白处飘落树叶
+   ============================================================ */
+(function () {
+  'use strict';
+
+  /* ── 4 种叶形（统一 viewBox 0 0 40 40，size×size 无变形） ── */
+  var SHAPES = [
+    /* 0: 细长椭圆尖叶 */
+    { path: 'M 20,2 C 28,8 30,22 20,38 C 10,22 12,8 20,2 Z',
+      vein: 'M 20,2 L 20,38' },
+    /* 1: 圆润宽叶 */
+    { path: 'M 20,6 C 32,5 40,15 36,27 C 32,36 8,36 4,27 C 0,15 8,5 20,6 Z',
+      vein: 'M 20,6 L 20,34' },
+    /* 2: 不对称小叶 */
+    { path: 'M 16,4 C 28,2 36,12 32,26 C 28,36 12,38 6,26 C 0,14 6,6 16,4 Z',
+      vein: 'M 16,4 L 22,36' },
+    /* 3: 掌形三裂叶 */
+    { path: 'M 20,36 C 16,32 8,28 8,20 C 8,14 12,10 16,10'
+           +' C 14,6 16,2 20,4 C 24,2 26,6 24,10'
+           +' C 28,10 32,14 32,20 C 32,28 24,32 20,36 Z',
+      vein: 'M 20,10 L 20,36' },
+  ];
+
+  /* 秋色系 */
+  var COLORS = ['#d4a853','#c47c3a','#a0522d','#8b9e6a','#c8b560','#b5432a'];
+
+  var MAX_LEAVES  = 20;
+  var activeLeaves = [];   /* 追踪存活叶片 */
+
+  /* 颜色加深 20% → 叶脉色 */
+  function darken(hex) {
+    var n = parseInt(hex.replace('#',''), 16);
+    var r = Math.max(0, Math.round(((n>>16)&255) * 0.78));
+    var g = Math.max(0, Math.round(((n>>8) &255) * 0.78));
+    var b = Math.max(0, Math.round(( n     &255) * 0.78));
+    return 'rgb('+r+','+g+','+b+')';
+  }
+
+  function rand(a, b)    { return a + Math.random() * (b - a); }
+  function randInt(a, b) { return Math.floor(rand(a, b + 1)); }
+
+  /* ── 判断是否点击了可交互区域 ── */
+  var SKIP_TAGS = ['A','BUTTON','INPUT','SELECT','TEXTAREA','LABEL'];
+  function isInteractive(target) {
+    var el = target, depth = 0;
+    while (el && el !== document.body && depth < 12) {
+      depth++;
+      /* 原生交互标签 */
+      if (SKIP_TAGS.indexOf(el.tagName) !== -1) return true;
+      /* 数据属性标记的交互格子 / 标记点 */
+      if (el.dataset && (el.dataset.date || el.dataset.idx || el.dataset.courseId)) return true;
+      /* 已知可交互 ID */
+      if (el.id && /^(egg-scroll-wrap|dm-svg|greeting-bar|greeting-close|book-modal|star-modal|tmap-tooltip|lib-tooltip|dm-tooltip|star-tooltip|modal-close-btn|star-modal-close)$/.test(el.id)) return true;
+      /* 侧边栏整体跳过 */
+      if (el.classList && el.classList.contains('sidebar')) return true;
+      /* computed cursor:pointer → 交互元素 */
+      try {
+        if (window.getComputedStyle(el).cursor === 'pointer') return true;
+      } catch (e) {}
+      el = el.parentElement;
+    }
+    return false;
+  }
+
+  /* ── 生成单片树叶 ── */
+  var svgNS = 'http://www.w3.org/2000/svg';
+
+  function spawnLeaf(cx, cy) {
+    var shape    = SHAPES[randInt(0, 3)];
+    var color    = COLORS[randInt(0, COLORS.length - 1)];
+    var veinClr  = darken(color);
+    var size     = rand(18, 32);
+    var fall     = rand(300, 500);
+    var rot      = rand(180, 360);
+    var dur      = rand(1800, 2500);
+    var swayIdx  = randInt(0, 3);
+    var startX   = cx + rand(-30, 30) - size / 2;
+    var startY   = cy + rand(-10, 15) - size / 2;
+
+    /* 外层 div：承载 position / animation */
+    var wrap = document.createElement('div');
+    wrap.style.cssText =
+      'position:fixed;' +
+      'left:' + startX + 'px;' +
+      'top:'  + startY + 'px;' +
+      'width:' + size + 'px;' +
+      'height:' + size + 'px;' +
+      'pointer-events:none;' +
+      'z-index:9999;' +
+      '--fall:' + fall + 'px;' +
+      '--rot:'  + rot  + 'deg;' +
+      'animation:leaf-fall-' + swayIdx + ' ' + dur + 'ms ease-in forwards;';
+
+    /* SVG 叶片 */
+    var svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 40 40');
+    svg.setAttribute('width',  size);
+    svg.setAttribute('height', size);
+    svg.style.display = 'block';
+
+    var leafPath = document.createElementNS(svgNS, 'path');
+    leafPath.setAttribute('d', shape.path);
+    leafPath.setAttribute('fill', color);
+    svg.appendChild(leafPath);
+
+    var veinPath = document.createElementNS(svgNS, 'path');
+    veinPath.setAttribute('d', shape.vein);
+    veinPath.setAttribute('stroke', veinClr);
+    veinPath.setAttribute('stroke-width', '1');
+    veinPath.setAttribute('fill', 'none');
+    veinPath.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(veinPath);
+
+    wrap.appendChild(svg);
+    document.body.appendChild(wrap);
+
+    /* 超出上限时移除最早的叶片 */
+    activeLeaves.push(wrap);
+    if (activeLeaves.length > MAX_LEAVES) {
+      var old = activeLeaves.shift();
+      if (old.parentNode) old.parentNode.removeChild(old);
+    }
+
+    /* 动画结束后清理 DOM */
+    setTimeout(function () {
+      if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+      var idx = activeLeaves.indexOf(wrap);
+      if (idx !== -1) activeLeaves.splice(idx, 1);
+    }, dur + 60);
+  }
+
+  /* ── 全局点击监听 ── */
+  document.addEventListener('click', function (e) {
+    if (isInteractive(e.target)) return;
+    var count = randInt(1, 3);
+    for (var i = 0; i < count; i++) {
+      /* 多片时错开 80ms，避免完全重叠 */
+      (function (delay) {
+        setTimeout(function () { spawnLeaf(e.clientX, e.clientY); }, delay);
+      }(i * 80));
+    }
+  }, { passive: true });
+}());
 </script>
 
 <div id="lib-tooltip"></div>
@@ -5409,6 +6940,7 @@ document.addEventListener("DOMContentLoaded", () => {
   </div>
 </div>
 <div class="star-tooltip" id="star-tooltip"></div>
+
 
 </body>
 </html>
