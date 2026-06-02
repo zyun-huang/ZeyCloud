@@ -329,84 +329,208 @@ a { color: inherit; text-decoration: none; }
   pointer-events: none;
 }
 
-/* 气泡漂浮包装：垂直位移 */
-.bubble-float {
+/* ── 气泡 v2：戳破→定格卡片 ─────────────────────────────── */
+
+/* 槽位锚点（零尺寸绝对定位，子元素相对此居中） */
+.b2-anchor {
   position: absolute;
-  left: var(--left);
-  bottom: -200px;
-  pointer-events: auto;
-}
-.bubble-float.is-active {
-  animation: floatUp var(--dur) var(--delay) linear infinite;
-}
-.bubble-float.is-active .bubble-sway {
-  animation: sway var(--sway-dur) ease-in-out infinite alternate;
+  width: 22%;
+  height: 28%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
-@keyframes floatUp {
-  0%   { bottom: -200px; }
-  100% { bottom: 110vh;  }
+/* 漂浮容器（在锚点中心做±15px随机位移动画） */
+.b2-drifter {
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(calc(-50% + var(--dx,0px)), calc(-50% + var(--dy,0px)));
+  animation: b2-drift var(--drift-dur,4s) var(--drift-del,0s) ease-in-out infinite alternate;
+  pointer-events: none;
 }
-@keyframes sway {
-  0%   { transform: translateX(0); }
-  100% { transform: translateX(var(--sway)); }
-}
-@keyframes popIn {
-  0%   { transform: scale(0) rotate(-18deg); opacity: 0; }
-  62%  { transform: scale(1.13) rotate(4deg); opacity: 1; }
-  100% { transform: scale(1) rotate(0deg);    opacity: 1; }
+@keyframes b2-drift {
+  from { transform: translate(calc(-50% + var(--dx,0px)), calc(-50% + var(--dy,0px))); }
+  to   { transform: translate(calc(-50% + var(--tx,8px)),  calc(-50% + var(--ty,-8px))); }
 }
 
-/* 横向摇摆层 */
-.bubble-sway { display: inline-block; }
-
-/* 玻璃气泡 */
-.bubble-visual {
+/* 气泡本体 */
+.b2-bubble {
+  width: clamp(140px, 15vw, 210px); height: clamp(140px, 15vw, 210px);
+  border-radius: 50%;
+  opacity: 0.82;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.52);
+  box-shadow: inset 0 1px 8px rgba(255,255,255,0.6), 0 4px 20px rgba(0,0,0,0.08);
   display: flex; flex-direction: column;
   align-items: center; justify-content: center;
-  border-radius: 50%;
-  border: 1px solid rgba(255,255,255,0.42);
-  box-shadow:
-    0 18px 28px rgba(0,0,0,0.09),
-    inset 0 10px 28px 4px rgba(255,255,255,0.56);
+  text-align: center; padding: 14px;
   position: relative;
-  text-align: center;
-  padding: 10px;
-  cursor: default;
-  /* 初始隐藏 */
-  opacity: 0; transform: scale(0) rotate(-18deg);
+  cursor: pointer;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  pointer-events: auto;
+  /* 进场：从 0 缩放弹出 */
+  transform: scale(0);
+  opacity: 0;
+  font-family: 'LXGW WenKai','Noto Serif SC',serif;
+  user-select: none;
 }
-.bubble-visual.is-popped {
-  animation: popIn 0.6s cubic-bezier(0.22,0.68,0,1.3) var(--pop-delay) both;
+.b2-bubble.b2-bubble-in {
+  animation: b2-pop-in 0.5s cubic-bezier(0.22,0.68,0,1.3) both;
+}
+@keyframes b2-pop-in {
+  0%   { transform: scale(0);    opacity: 0; }
+  65%  { transform: scale(1.10); opacity: 1; }
+  100% { transform: scale(1);    opacity: 1; }
 }
 /* 光泽高光 */
-.bubble-visual::after {
+.b2-bubble::after {
   content: "";
   position: absolute; inset: 0;
   border-radius: 50%;
-  background: radial-gradient(ellipse at 37% 30%,
-    rgba(255,255,255,0.65) 0%,
-    rgba(255,255,255,0)    62%);
+  background: radial-gradient(ellipse at 36% 28%,
+    rgba(255,255,255,0.68) 0%, rgba(255,255,255,0) 60%);
   pointer-events: none;
 }
-.bubble-visual:hover {
-  box-shadow: 0 22px 38px rgba(0,0,0,0.13),
-              inset 0 10px 28px 4px rgba(255,255,255,0.7);
+.b2-bubble:hover {
+  transform: scale(1.04);
+  box-shadow: inset 0 1px 12px rgba(255,255,255,0.75),
+              0 8px 32px rgba(0,0,0,0.13),
+              0 0 26px rgba(255,255,255,0.28);
+  cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👆</text></svg>") 16 0, pointer;
+}
+.b2-bubble .b2-emoji { font-size: 30px; display: block; margin-bottom: 7px; position: relative; z-index: 1; }
+.b2-bubble .b2-label { font-size: 14px; color: #5c4a32; font-weight: 600; line-height: 1.4; display: block; position: relative; z-index: 1; }
+
+/* 破裂碎片（position:fixed 附在 body，不受裁剪） */
+.b2-shard {
+  position: fixed;
+  width: 14px; height: 9px;
+  border-radius: 3px;
+  opacity: 0.88;
+  pointer-events: none;
+  z-index: 9998;
+  transform-origin: center center;
+  animation: b2-shard-fly 420ms ease-out forwards;
+}
+@keyframes b2-shard-fly {
+  0%   { transform: translate(0,0) rotate(0deg);                           opacity: 0.88; }
+  100% { transform: translate(var(--tx),var(--ty)) rotate(var(--tr,120deg)); opacity: 0; }
 }
 
-/* 尺寸 — vw 流式，clamp 兜底 */
-.bubble-visual.large  { width: clamp(200px, 22vw, 320px); height: clamp(200px, 22vw, 320px); }
-.bubble-visual.medium { width: clamp(140px, 16vw, 230px); height: clamp(140px, 16vw, 230px); }
-.bubble-visual.small  { width: clamp( 90px, 10vw, 150px); height: clamp( 90px, 10vw, 150px); }
+/* 定格内容卡片 */
+.b2-card {
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%,-50%) rotate(var(--rot,0deg)) scale(0.88);
+  opacity: 0;
+  width: 92%; min-height: 75%;
+  border-radius: 16px;
+  box-shadow: 2px 4px 16px rgba(0,0,0,0.10);
+  padding: 16px 14px 14px;
+  pointer-events: auto;
+  cursor: pointer;
+  font-family: 'LXGW WenKai','Noto Serif SC',serif;
+  display: flex; flex-direction: column; gap: 6px;
+  transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+  box-sizing: border-box;
+}
+.b2-card.b2-card-in {
+  transform: translate(-50%,-50%) rotate(var(--rot,0deg)) scale(1);
+  opacity: 1;
+}
+.b2-card:hover {
+  box-shadow: 2px 6px 24px rgba(0,0,0,0.15);
+  z-index: 10;
+}
+.b2c-emoji { font-size: 22px; display: block; }
+.b2c-title {
+  font-size: 13px; font-weight: 700;
+  color: #5c4a32; line-height: 1.4;
+  margin: 0;
+}
+.b2c-body {
+  font-size: 11.5px; color: #7a6550;
+  line-height: 1.8; margin: 0;
+  flex: 1;
+  display: -webkit-box; -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4; overflow: hidden;
+}
+.b2c-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; }
+.b2c-tag {
+  font-size: 10px; padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.06);
+  color: #8b7355;
+  font-family: Georgia, serif;
+}
 
-/* 内容层 */
-.b-emoji, .b-text { position: relative; z-index: 1; display: block; }
-.bubble-visual.large  .b-emoji { font-size: clamp(22px, 2.2vw, 34px); margin-bottom: 8px; }
-.bubble-visual.medium .b-emoji { font-size: clamp(18px, 1.7vw, 26px); margin-bottom: 6px; }
-.bubble-visual.small  .b-emoji { font-size: clamp(13px, 1.2vw, 18px); margin-bottom: 3px; }
-.bubble-visual.large  .b-text  { font-size: clamp(12px, 1.1vw, 17px); color: #3D2B1F; font-weight:500; line-height:1.4;  }
-.bubble-visual.medium .b-text  { font-size: clamp(12px, 0.9vw, 14px); color: #3D2B1F; font-weight:500; line-height:1.35; }
-.bubble-visual.small  .b-text  { font-size: clamp(12px, 0.75vw,13px); color: #3D2B1F; font-weight:500; line-height:1.3;  }
+/* 完成提示语：wrap=定位+弹出，msg=文字+浮动 */
+.b2-complete-wrap {
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 100;
+}
+.b2-complete-wrap.b2-cw-in {
+  animation: b2-msg-pop  500ms cubic-bezier(0.34,1.56,0.64,1) forwards,
+             b2-msg-fade 400ms ease forwards;
+}
+@keyframes b2-msg-pop {
+  0%   { transform: translate(-50%,-50%) scale(0); }
+  70%  { transform: translate(-50%,-50%) scale(1.1); }
+  100% { transform: translate(-50%,-50%) scale(1); }
+}
+@keyframes b2-msg-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.b2-complete-msg {
+  display: block;
+  font-family: 'LXGW WenKai','Noto Serif SC',serif;
+  font-size: 22px;
+  color: #8b6914;
+  letter-spacing: 0.15em;
+  white-space: nowrap;
+  text-shadow: 0 2px 16px rgba(139,105,20,0.25);
+}
+.b2-complete-msg.b2-cm-float {
+  animation: b2-msg-float 3s ease-in-out infinite;
+}
+@keyframes b2-msg-float {
+  0%   { transform: translateY(0px); }
+  50%  { transform: translateY(-6px); }
+  100% { transform: translateY(0px); }
+}
+/* 金色粒子（文字出现时向外散射） */
+.b2-spark {
+  position: fixed;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #C9A84C;
+  pointer-events: none;
+  z-index: 9999;
+  animation: b2-spark-fly 800ms ease-out forwards;
+}
+.b2-spark.b2-spark-star {
+  width: auto; height: auto;
+  background: none;
+  font-size: 13px;
+  color: #C9A84C;
+  border-radius: 0;
+  line-height: 1;
+}
+@keyframes b2-spark-fly {
+  0%   { transform: translate(0,0) scale(1);    opacity: 1; }
+  100% { transform: translate(var(--tx),var(--ty)) scale(0.2); opacity: 0; }
+}
+
+/* 头像渐出过渡 */
+.about-avatar-wrap {
+  transition: transform 0.6s ease, opacity 0.6s ease;
+}
 
 /* ============================================================
    气泡 Modal — 点击弹出详情卡片
@@ -537,9 +661,14 @@ body.night .bubble-modal {
   .about-section { margin: -48px -20px 56px; }
   .about-intro    { margin-top: 0; margin-left: 0; width: 100%; padding: 48px 6%; }
   .about-sticky   { margin-left: 0; width: 100vw; }
-  .bubble-visual.large  { width: clamp(140px, 38vw, 200px); height: clamp(140px, 38vw, 200px); }
-  .bubble-visual.medium { width: clamp(100px, 26vw, 140px); height: clamp(100px, 26vw, 140px); }
-  .bubble-visual.small  { width: clamp( 72px, 18vw,  90px); height: clamp( 72px, 18vw,  90px); }
+  /* 移动端气泡 v2：槽位缩小，气泡适配小屏 */
+  .b2-anchor { width: 46%; height: 22%; }
+  .b2-bubble { width: 95px; height: 95px; }
+  .b2-bubble .b2-emoji { font-size: 22px; margin-bottom: 4px; }
+  .b2-bubble .b2-label { font-size: 11px; }
+  .b2-card   { padding: 10px 10px 8px; }
+  .b2c-title { font-size: 11px; }
+  .b2c-body  { font-size: 10px; -webkit-line-clamp: 3; }
 }
 
 /* ============================================================
@@ -3697,220 +3826,321 @@ function renderStars(rating) {
    渲染：§一 个人信息
    ============================================================ */
 /* ============================================================
-   渲染：§一 关于我 — 玻璃气泡
+   渲染 & 交互：§一 关于我 — 气泡 v2「戳破→定格卡片」
    ============================================================ */
-function hexToRgb(hex) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `${r},${g},${b}`;
-}
-
-/* 气泡详情数据（供 Modal 使用，顺序与 bubbles 数组一致） */
-var _bubbleDetails = [];
 
 function renderAbout() {
-  const bubbles = [
-    // Large × 3 — 舒展漂浮，速度 30-32s
-    { size: "large",  bg: "#E8D5B7", emoji: "💃", text: "Hip-hop / Jazz / 编舞",
-      left: 5,  dur: 30, delay: -8,  sway: "44px",  swayDur: "5.2s", popDelay: "0s",
-      detail: {
-        title: "Hip-hop / Jazz / 编舞",
-        content: "芭蕾学了十年，身体里留下的是某种克制的底色。大学加入525街舞协会之后，才真正开始 Hip-hop、Jazz 与编舞的世界。入门不过一年半，却已经历了两次协会专场演出。台上的舞者肆意而自信——那种张扬的姿态，是我一直在趋近的某种理想的自我。",
-        tags: ["芭蕾 10年", "Hip-hop", "Jazz", "编舞", "525协会"]
-      }
-    },
-    { size: "large",  bg: "#B5BDB0", emoji: "🏊", text: "跑步 · 健身 · 游泳 · 篮球",
-      left: 68, dur: 32, delay: -19, sway: "-50px", swayDur: "6.1s", popDelay: "0.1s",
-      detail: {
-        title: "跑步 · 健身 · 游泳 · 篮球",
-        content: "跑步是习惯，每周两三次，脚步落地的节奏让思绪变得清晰。今年夏天开始游泳，才发现水是另一种语言——浮力托举身体的瞬间，有一种罕见的、被允许放松的感觉。篮球课连续报了两学期，享受的是那种对抗带来的在场感，全力以赴的具体。",
-        tags: ["跑步", "游泳", "篮球", "健身"]
-      }
-    },
-    { size: "large",  bg: "#C4B5C8", emoji: "✨", text: "「我既不想被定义，也不想被拯救。」",
-      left: 40, dur: 31, delay: -4,  sway: "40px",  swayDur: "5.5s", popDelay: "0.35s",
-      detail: {
-        title: "「我既不想被定义，也不想被拯救。」",
-        content: "读完那不勒斯四部曲之后，对意大利生出一种说不清楚的向往。不是非要去米兰，只是想亲眼看看那种浓烈而野生的生命力——莱农与莉拉的那个世界，嘈杂、逼仄，却有着某种令人着迷的真实。那句话也是读过之后留下的，像一根刺，扎得准确。",
-        tags: ["那不勒斯四部曲", "埃莱娜·费兰特", "意大利", "莱农 · 莉拉"]
-      }
-    },
-    // Medium × 4 — 均匀铺开，速度 24-28s
-    { size: "medium", bg: "#C9B99A", emoji: "🎓", text: "智能感知工程 · 大二",
-      left: 20, dur: 24, delay: -5,  sway: "34px",  swayDur: "4.4s", popDelay: "0.15s",
-      detail: {
-        title: "智能感知工程 · 大二",
-        content: "从 Arduino 到 ROS，从数学建模到深度学习，我在软硬结合的探索里找到某种持续的热情。曾以建模手身份参加美赛与华东杯，曾驾雷达智能车在不规则赛道中杀入前32强。这学期的 AI 课程在某处埋下了一粒种子——今年夏天，我将前往新国立，正式开始 Deep Learning 方向的深造。方向还在延伸，好奇心尚未止步。",
-        tags: ["数学建模", "ROS", "Deep Learning", "新国立暑研"]
-      }
-    },
-    { size: "medium", bg: "#B8C4CC", emoji: "🧠", text: "INFJ · 感受先于逻辑",
-      left: 55, dur: 26, delay: -14, sway: "-38px", swayDur: "5.0s", popDelay: "0.2s",
-      detail: {
-        title: "INFJ · 感受先于逻辑",
-        content: "有人说我像莱农——善于观察与模仿，却时常模糊了自己的轮廓。我习惯以柔软回应世界，擅长共情，却有时在照见他人的过程中遗失了自己。阅读是我打开边界的方式，书中人物的悲欢让我得以经历另一种人生。感受先于逻辑，是我理解这个世界的顺序，也是我最难割舍的部分。",
-        tags: ["INFJ", "共情", "阅读", "那不勒斯四部曲"]
-      }
-    },
-    { size: "medium", bg: "#C8B8A2", emoji: "🎵", text: "R&B 是我的底色",
-      left: 35, dur: 28, delay: -22, sway: "26px",  swayDur: "4.8s", popDelay: "0.05s",
-      detail: {
-        title: "R&B 是我的底色",
-        content: "Heat Waves、Folded、Intentions、Holy……喜欢的歌不只是旋律好听，更是因为它们精准地命中了某种难以言说的内在状态。音乐不是背景——它是我标记时间的方式，某首歌响起，某个具体的自己就回来了。",
-        tags: ["R&B", "Heat Waves", "Folded", "Justin Bieber"]
-      }
-    },
-    { size: "medium", bg: "#B5C4B1", emoji: "📚", text: "图书馆是我的第二个家",
-      left: 82, dur: 25, delay: -9,  sway: "-30px", swayDur: "3.9s", popDelay: "0.25s",
-      detail: {
-        title: "图书馆是我的第二个家",
-        content: "本学期在馆累计逾 167 小时，最常落脚的是六楼东南角的 W6-SE-028，前后到访12次，共计33小时。不只是为了学习而来——图书馆是少数几个能让我真正安静下来、与自己同处的空间。书架之间的光线，有一种别处没有的令人安心的密度。",
-        tags: ["167小时", "W6-SE-028", "六楼东南角"]
-      }
-    },
-    // Small × 1 — 轻盈点缀，速度 20s
-    { size: "small",  bg: "#D4B8A0", emoji: "🍳", text: "做饭和烘焙",
-      left: 90, dur: 20, delay: -13, sway: "22px",  swayDur: "3.2s", popDelay: "0.3s",
-      detail: {
-        title: "做饭和烘焙",
-        content: "煎牛排、三文鱼、黄油罗氏虾、照烧肥牛……各种菜系皆有涉猎。烘焙也做过雪花酥、美式曲奇、抹茶司康与戚风蛋糕。只要有菜谱，便能照着学会——厨房对我而言是另一种形式的创作：将食材的可能性一一打开，最终落成一盘具体的味道。",
-        tags: ["煎牛排", "三文鱼", "戚风蛋糕", "抹茶司康"]
-      }
-    },
+  /* v2 入口：改为调用新实现 */
+  initBubbleV2();
+}
+
+function initBubbleV2() {
+  /* ── 8个槽位：坐标为.about-sticky百分比，内容数据 ── */
+  var SLOTS = [
+    { left:25, top:22, color:'#f0e6d8', emoji:'🎓', label:'智能感知工程',
+      detail:{ title:'智能感知工程 · 大二',
+        content:'从 Arduino 到 ROS，从数学建模到深度学习，我在软硬结合的探索里找到某种持续的热情。曾以建模手身份参加美赛与华东杯，曾驾雷达智能车在不规则赛道中杀入前32强。这学期的 AI 课程在某处埋下了一粒种子——今年夏天，我将前往新国立，正式开始 Deep Learning 方向的深造。',
+        tags:['数学建模','ROS','Deep Learning','新国立暑研'] }},
+    { left:50, top:16, color:'#e8d5c0', emoji:'🧠', label:'INFJ-T',
+      detail:{ title:'INFJ · 感受先于逻辑',
+        content:'有人说我像莱农——善于观察与模仿，却时常模糊了自己的轮廓。我习惯以柔软回应世界，擅长共情，却有时在照见他人的过程中遗失了自己。阅读是我打开边界的方式，书中人物的悲欢让我得以经历另一种人生。感受先于逻辑，是我理解这个世界的顺序。',
+        tags:['INFJ','共情','阅读','那不勒斯四部曲'] }},
+    { left:76, top:22, color:'#ddc9b4', emoji:'💃', label:'Hip-hop / Jazz',
+      detail:{ title:'Hip-hop / Jazz / 编舞',
+        content:'芭蕾学了十年，身体里留下的是某种克制的底色。大学加入525街舞协会之后，才真正开始 Hip-hop、Jazz 与编舞的世界。入门不过一年半，却已经历了两次协会专场演出。台上的舞者肆意而自信——那种张扬的姿态，是我一直在趋近的某种理想的自我。',
+        tags:['芭蕾 10年','Hip-hop','Jazz','编舞','525协会'] }},
+    { left:15, top:50, color:'#cdbfa8', emoji:'🏊', label:'跑步·健身·游泳',
+      detail:{ title:'跑步 · 健身 · 游泳 · 篮球',
+        content:'跑步是习惯，每周两三次，脚步落地的节奏让思绪变得清晰。今年夏天开始游泳，才发现水是另一种语言——浮力托举身体的瞬间，有一种罕见的、被允许放松的感觉。篮球课连续报了两学期，享受的是那种对抗带来的在场感，全力以赴的具体。',
+        tags:['跑步','游泳','篮球','健身'] }},
+    { left:85, top:50, color:'#e2d4c8', emoji:'🍳', label:'做饭和烘焙',
+      detail:{ title:'做饭和烘焙',
+        content:'煎牛排、三文鱼、黄油罗氏虾、照烧肥牛……各种菜系皆有涉猎。烘焙也做过雪花酥、美式曲奇、抹茶司康与戚风蛋糕。只要有菜谱，便能照着学会——厨房对我而言是另一种形式的创作：将食材的可能性一一打开，最终落成一盘具体的味道。',
+        tags:['煎牛排','三文鱼','戚风蛋糕','抹茶司康'] }},
+    { left:24, top:78, color:'#d4c5b2', emoji:'🎵', label:'R&B 是我的底色',
+      detail:{ title:'R&B 是我的底色',
+        content:'Heat Waves、Folded、Intentions、Holy……喜欢的歌不只是旋律好听，更是因为它们精准地命中了某种难以言说的内在状态。音乐不是背景——它是我标记时间的方式，某首歌响起，某个具体的自己就回来了。',
+        tags:['R&B','Heat Waves','Folded','Justin Bieber'] }},
+    { left:50, top:84, color:'#c8d4c8', emoji:'📚', label:'图书馆',
+      detail:{ title:'图书馆是我的第二个家',
+        content:'本学期在馆累计逾 167 小时，最常落脚的是六楼东南角的 W6-SE-028，前后到访12次，共计33小时。不只是为了学习而来——图书馆是少数几个能让我真正安静下来、与自己同处的空间。书架之间的光线，有一种别处没有的令人安心的密度。',
+        tags:['167小时','W6-SE-028','六楼东南角'] }},
+    { left:76, top:78, color:'#c8cfd8', emoji:'✨', label:'那不勒斯',
+      detail:{ title:'「我既不想被定义，也不想被拯救。」',
+        content:'读完那不勒斯四部曲之后，对意大利生出一种说不清楚的向往。不是非要去米兰，只是想亲眼看看那种浓烈而野生的生命力——莱农与莉拉的那个世界，嘈杂、逼仄，却有着某种令人着迷的真实。那句话也是读过之后留下的，像一根刺，扎得准确。',
+        tags:['那不勒斯四部曲','埃莱娜·费兰特','意大利','莱农 · 莉拉'] }},
   ];
 
-  /* 将 detail 数据存到模块级变量，供 Modal 取用 */
-  _bubbleDetails = bubbles.map(b => b.detail);
-
-  const field = document.getElementById("js-bubble-field");
+  var field = document.getElementById('js-bubble-field');
   if (!field) return;
-  field.innerHTML = bubbles.map((b, i) => `
-    <div class="bubble-float" style="--left:${b.left}%;--dur:${b.dur}s;--delay:${b.delay}s;--sway:${b.sway};--sway-dur:${b.swayDur}">
-      <div class="bubble-sway">
-        <div class="bubble-visual ${b.size}" data-bubble-idx="${i}"
-             style="background:rgba(${hexToRgb(b.bg)},0.78);--pop-delay:${b.popDelay}">
-          <span class="b-emoji">${b.emoji}</span>
-          <span class="b-text">${b.text}</span>
-        </div>
-      </div>
-    </div>`).join("");
-}
+  field.innerHTML = '';
 
-/* ============================================================
-   交互：§一 滚动触发气泡爆裂 + 无限漂浮
-   ============================================================ */
-function initAboutScroll() {
-  const zone       = document.querySelector(".about-scroll-zone");
-  const field = document.getElementById("js-bubble-field");
-  if (!zone || !field) return;
+  /* 状态 */
+  var popped      = new Array(8).fill(false);
+  var poppedCount = 0;
+  var queue       = [0,1,2,3,4,5,6,7];
+  /* Fisher-Yates 洗牌 */
+  for (var i = queue.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = queue[i]; queue[i] = queue[j]; queue[j] = tmp;
+  }
+  var queueIdx = 0; /* 下一个要弹出的槽位索引 */
 
-  let burst = false;
+  /* 创建8个锚点（提前放好，卡片将来定格在这里） */
+  var anchors = SLOTS.map(function(slot, i) {
+    var a = document.createElement('div');
+    a.className = 'b2-anchor';
+    a.style.left = slot.left + '%';
+    a.style.top  = slot.top  + '%';
+    a.dataset.slot = i;
+    field.appendChild(a);
+    return a;
+  });
 
-  function onScroll() {
-    if (burst) return;
-    const rect = zone.getBoundingClientRect();
-    if (rect.top <= window.innerHeight * 0.6) {
-      burst = true;
-      // 气泡爆裂弹出
-      field.querySelectorAll(".bubble-visual").forEach(v => v.classList.add("is-popped"));
-      // 700ms 后开始无限漂浮
-      setTimeout(() => {
-        field.querySelectorAll(".bubble-float").forEach(f => f.classList.add("is-active"));
-      }, 700);
+  /* ── Modal（单例） ── */
+  var _modal = null;
+  function getModal() {
+    if (_modal) return _modal;
+    var ov = document.createElement('div');
+    ov.id = 'bubble-modal-overlay';
+    ov.className = 'bubble-modal-overlay';
+    ov.setAttribute('role','dialog');
+    ov.setAttribute('aria-modal','true');
+    ov.innerHTML =
+      '<div class="bubble-modal">' +
+        '<button class="bubble-modal-close" aria-label="关闭">×</button>' +
+        '<div class="bubble-modal-header"><span class="bm-emoji"></span><h3 class="bm-title"></h3></div>' +
+        '<div class="bm-divider"></div>' +
+        '<p class="bm-content"></p>' +
+        '<div class="bm-tags"></div>' +
+      '</div>';
+    document.body.appendChild(ov);
+    var modal   = ov.querySelector('.bubble-modal');
+    var btnX    = ov.querySelector('.bubble-modal-close');
+    var closing = false;
+    function close() {
+      if (closing) return; closing = true;
+      ov.classList.add('is-closing'); ov.classList.remove('is-open');
+      ov.addEventListener('transitionend', function done() {
+        ov.classList.remove('is-closing'); closing = false;
+        ov.removeEventListener('transitionend', done);
+      });
+    }
+    ov.addEventListener('click', function(e){ if (!modal.contains(e.target)) close(); });
+    btnX.addEventListener('click', close);
+    document.addEventListener('keydown', function(e){
+      if (e.key === 'Escape' && ov.classList.contains('is-open')) close();
+    });
+    _modal = { ov: ov, modal: modal,
+      open: function(detail, emoji) {
+        ov.querySelector('.bm-emoji').textContent = emoji || '';
+        ov.querySelector('.bm-title').textContent = detail.title || '';
+        ov.querySelector('.bm-content').textContent = detail.content || '';
+        ov.querySelector('.bm-tags').innerHTML = (detail.tags||[]).map(function(t){
+          return '<span class="bm-tag">'+t+'</span>';
+        }).join('');
+        ov.classList.remove('is-closing'); ov.classList.add('is-open');
+        closing = false; btnX.focus();
+      }
+    };
+    return _modal;
+  }
+
+  /* ── 声音 ── */
+  function playPop() {
+    try {
+      var ctx = new (window.AudioContext || window.webkitAudioContext)();
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.type = 'sine'; osc.frequency.value = 800;
+      gain.gain.setValueAtTime(0.25, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+      osc.start(); osc.stop(ctx.currentTime + 0.09);
+    } catch(e) {}
+  }
+
+  /* ── 碎片爆炸 ── */
+  function burst(cx, cy, color) {
+    var count = 8 + Math.floor(Math.random() * 5);
+    for (var i = 0; i < count; i++) {
+      var shard = document.createElement('div');
+      shard.className = 'b2-shard';
+      shard.style.background = color;
+      var ang  = (Math.PI * 2 / count) * i + (Math.random() - 0.5) * 0.6;
+      var dist = 40 + Math.random() * 42;
+      var rot  = (Math.random() * 360 - 180) + 'deg';
+      shard.style.setProperty('--tx', (Math.cos(ang)*dist) + 'px');
+      shard.style.setProperty('--ty', (Math.sin(ang)*dist) + 'px');
+      shard.style.setProperty('--tr', rot);
+      /* 居中到点击坐标 */
+      shard.style.left = (cx - 7) + 'px';
+      shard.style.top  = (cy - 4) + 'px';
+      document.body.appendChild(shard);
+      setTimeout(function(s){ s.remove(); }, 500, shard);
     }
   }
 
-  window.addEventListener("scroll", onScroll, { passive: true });
-}
-
-/* ============================================================
-   交互：§一 气泡点击 → Modal 详情卡片
-   ============================================================ */
-function initBubbleModal() {
-  /* 创建 overlay（单例，复用） */
-  var overlay = document.createElement("div");
-  overlay.id  = "bubble-modal-overlay";
-  overlay.className = "bubble-modal-overlay";
-  overlay.setAttribute("role", "dialog");
-  overlay.setAttribute("aria-modal", "true");
-  overlay.innerHTML =
-    '<div class="bubble-modal">' +
-      '<button class="bubble-modal-close" aria-label="关闭">×</button>' +
-      '<div class="bubble-modal-header">' +
-        '<span class="bm-emoji"></span>' +
-        '<h3 class="bm-title"></h3>' +
-      '</div>' +
-      '<div class="bm-divider"></div>' +
-      '<p class="bm-content"></p>' +
-      '<div class="bm-tags"></div>' +
-    '</div>';
-  document.body.appendChild(overlay);
-
-  var modal   = overlay.querySelector(".bubble-modal");
-  var btnClose = overlay.querySelector(".bubble-modal-close");
-  var elEmoji  = overlay.querySelector(".bm-emoji");
-  var elTitle  = overlay.querySelector(".bm-title");
-  var elBody   = overlay.querySelector(".bm-content");
-  var elTags   = overlay.querySelector(".bm-tags");
-  var closing  = false;
-
-  function openModal(detail, emoji) {
-    /* 填充内容 */
-    elEmoji.textContent = emoji || "";
-    elTitle.textContent = detail.title || "";
-    elBody.textContent  = detail.content || "";
-    elTags.innerHTML    = (detail.tags || []).map(function(t) {
-      return '<span class="bm-tag">' + t + '</span>';
-    }).join("");
-
-    /* 显示 */
-    overlay.classList.remove("is-closing");
-    overlay.classList.add("is-open");
-    closing = false;
-    btnClose.focus();
-  }
-
-  function closeModal() {
-    if (closing) return;
-    closing = true;
-    overlay.classList.add("is-closing");
-    overlay.classList.remove("is-open");
-    /* 等动画结束后彻底隐藏 */
-    function done() {
-      overlay.classList.remove("is-closing");
-      closing = false;
-      overlay.removeEventListener("transitionend", done);
+  /* ── 金色粒子爆散（全部戳破时从中心散射） ── */
+  function sparkBurst(cx, cy) {
+    var count = 20 + Math.floor(Math.random() * 11); /* 20-30 颗 */
+    for (var i = 0; i < count; i++) {
+      var spark   = document.createElement('div');
+      var isStar  = Math.random() < 0.4;
+      spark.className = 'b2-spark' + (isStar ? ' b2-spark-star' : '');
+      if (isStar) spark.textContent = '✦';
+      var ang  = Math.PI * 2 * i / count + (Math.random() - 0.5) * 0.8;
+      var dist = 60 + Math.random() * 120;
+      spark.style.setProperty('--tx', (Math.cos(ang) * dist) + 'px');
+      spark.style.setProperty('--ty', (Math.sin(ang) * dist) + 'px');
+      spark.style.animationDelay = (Math.random() * 80) + 'ms';
+      spark.style.left = (cx - 3.5) + 'px';
+      spark.style.top  = (cy - 3.5) + 'px';
+      document.body.appendChild(spark);
+      setTimeout(function(s){ s.remove(); }, 1000, spark);
     }
-    overlay.addEventListener("transitionend", done);
   }
 
-  /* 点击气泡 — 事件委托挂在 bubble-field 上，不干扰漂浮物理 */
-  var field = document.getElementById("js-bubble-field");
-  if (field) {
-    field.addEventListener("click", function(e) {
-      var visual = e.target.closest("[data-bubble-idx]");
-      if (!visual) return;
-      var idx    = parseInt(visual.dataset.bubbleIdx, 10);
-      var detail = _bubbleDetails[idx];
-      var emoji  = visual.querySelector(".b-emoji");
-      if (detail) openModal(detail, emoji ? emoji.textContent : "");
+  /* ── 定格卡片 ── */
+  function showCard(slotIdx) {
+    var slot   = SLOTS[slotIdx];
+    var anchor = anchors[slotIdx];
+    var card   = document.createElement('div');
+    card.className = 'b2-card';
+    card.style.background = slot.color;
+    card.style.setProperty('--rot', (Math.random() * 4 - 2) + 'deg');
+    card.innerHTML =
+      '<span class="b2c-emoji">' + slot.emoji + '</span>' +
+      '<h4 class="b2c-title">' + slot.detail.title + '</h4>' +
+      '<p class="b2c-body">' + slot.detail.content + '</p>' +
+      '<div class="b2c-tags">' + (slot.detail.tags||[]).slice(0,3).map(function(t){
+        return '<span class="b2c-tag">'+t+'</span>';
+      }).join('') + '</div>';
+    card.addEventListener('click', function() {
+      getModal().open(slot.detail, slot.emoji);
+    });
+    anchor.appendChild(card);
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){ card.classList.add('b2-card-in'); });
     });
   }
 
-  /* 点击遮罩（而非卡片本身）关闭 */
-  overlay.addEventListener("click", function(e) {
-    if (!modal.contains(e.target)) closeModal();
-  });
+  /* ── 头像渐隐 ── */
+  function updateAvatar(n) {
+    var wrap = document.querySelector('.about-avatar-wrap');
+    if (!wrap) return;
+    var s = Math.max(0, 1 - n / 8);
+    wrap.style.transform = 'translate(-50%,-50%) scale(' + s + ')';
+    wrap.style.opacity   = s;
+  }
 
-  /* × 按钮关闭 */
-  btnClose.addEventListener("click", closeModal);
+  /* ── 展示单个气泡 ── */
+  function showBubble(slotIdx) {
+    var slot   = SLOTS[slotIdx];
+    var anchor = anchors[slotIdx];
 
-  /* ESC 关闭 */
-  document.addEventListener("keydown", function(e) {
-    if (e.key === "Escape" && overlay.classList.contains("is-open")) closeModal();
-  });
+    var drifter = document.createElement('div');
+    drifter.className = 'b2-drifter';
+    /* 随机漂浮参数 */
+    var dx = (Math.random() * 20 - 10);
+    var dy = (Math.random() * 16 - 8);
+    var tx = dx + (Math.random() * 16 - 8);
+    var ty = dy + (Math.random() * 14 - 7);
+    drifter.style.setProperty('--dx', dx + 'px');
+    drifter.style.setProperty('--dy', dy + 'px');
+    drifter.style.setProperty('--tx', tx + 'px');
+    drifter.style.setProperty('--ty', ty + 'px');
+    drifter.style.setProperty('--drift-dur', (3.5 + Math.random() * 2.5) + 's');
+    drifter.style.setProperty('--drift-del', (Math.random() * -3) + 's');
+
+    var bub = document.createElement('div');
+    bub.className = 'b2-bubble';
+    bub.style.background = slot.color;
+    bub.innerHTML =
+      '<span class="b2-emoji">' + slot.emoji + '</span>' +
+      '<span class="b2-label">' + slot.label + '</span>';
+
+    bub.addEventListener('click', function() {
+      if (popped[slotIdx]) return;
+      popped[slotIdx] = true;
+      poppedCount++;
+
+      /* 获取气泡屏幕中心坐标（用于碎片） */
+      var rect = bub.getBoundingClientRect();
+      var cx = rect.left + rect.width / 2;
+      var cy = rect.top  + rect.height / 2;
+
+      /* 移除漂浮气泡 */
+      drifter.remove();
+
+      /* 爆炸 + 声音 */
+      burst(cx, cy, slot.color);
+      playPop();
+
+      /* 头像渐隐 */
+      updateAvatar(poppedCount);
+
+      /* 定格卡片（碎片结束后） */
+      setTimeout(function(){ showCard(slotIdx); }, 440);
+
+      /* 2秒后补充下一个气泡 */
+      if (poppedCount < 8) {
+        setTimeout(function(){ spawnNext(); }, 2000);
+      } else {
+        /* 全部戳破！延迟 0.8s 显示完成文字 + 金色粒子 */
+        setTimeout(function(){
+          /* 取版面中心（viewport 坐标，用于粒子定位） */
+          var fr  = field.getBoundingClientRect();
+          var cx  = fr.left + fr.width  / 2;
+          var cy  = fr.top  + fr.height / 2;
+
+          /* 外层 wrap：绝对定位在 field 中心，控制弹出 */
+          var wrap = document.createElement('div');
+          wrap.className = 'b2-complete-wrap';
+          /* 内层 msg：纯文字 + 后续浮动 */
+          var msg = document.createElement('span');
+          msg.className = 'b2-complete-msg';
+          msg.textContent = '你发现了全部的我 ✦';
+          wrap.appendChild(msg);
+          field.appendChild(wrap);
+
+          requestAnimationFrame(function(){
+            requestAnimationFrame(function(){
+              /* 弹出动画 */
+              wrap.classList.add('b2-cw-in');
+              /* 金色粒子同步散射 */
+              sparkBurst(cx, cy);
+              /* 弹出结束后启动永续浮动 */
+              setTimeout(function(){ msg.classList.add('b2-cm-float'); }, 520);
+            });
+          });
+        }, 800);
+      }
+    });
+
+    drifter.appendChild(bub);
+    anchor.appendChild(drifter);
+
+    /* 进场动画 */
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){ bub.classList.add('b2-bubble-in'); });
+    });
+  }
+
+  /* ── 从队列里弹出下一个未破裂的槽位 ── */
+  function spawnNext() {
+    while (queueIdx < queue.length) {
+      var idx = queue[queueIdx++];
+      if (!popped[idx]) { showBubble(idx); return; }
+    }
+  }
+
+  /* 初始展示4个气泡 */
+  var initCount = Math.min(4, queue.length);
+  for (var k = 0; k < initCount; k++) spawnNext();
 }
+
+
 
 /* ============================================================
    渲染：§二 年度总览藏书票卡片
@@ -4064,8 +4294,8 @@ function toggleNight() {
   // 同步所有切换按钮的文字
   document.getElementById("toggle-btn").textContent =
     isNight ? "☀ 切换白天" : "☽ 切换台灯";
-  document.getElementById("egg-icon").textContent =
-    isNight ? "☀" : "☽";
+  var _eggIconEl = document.getElementById("egg-icon");
+  if (_eggIconEl) _eggIconEl.textContent = isNight ? "☀" : "☽";
 
   // 彩蛋二：夜间模式触发雨夜图书馆
   toggleRainWindow(isNight);
@@ -4370,7 +4600,8 @@ function _showRainWindow() {
     isNight = false;
     document.body.classList.remove('night');
     document.getElementById('toggle-btn').textContent = '☽ 切换台灯';
-    document.getElementById('egg-icon').textContent   = '☽';
+    var _ei = document.getElementById('egg-icon');
+    if (_ei) _ei.textContent = '☽';
     _hideRainWindow();
   });
   overlay.appendChild(closeBtn);
@@ -6436,8 +6667,6 @@ document.addEventListener("DOMContentLoaded", () => {
   renderStarMap();
   initScrollSpy();
   initModal();
-  initAboutScroll();
-  initBubbleModal();
   initStarMap();
   initLineAnimation();
 });
